@@ -118,6 +118,7 @@ type TicketProgress struct {
 	LastAnsweredMessageID      int64
 	LastBotReplyMessageID      int64
 	LastHumanReplyMessageID    int64
+	LastSuppressedMessageID    int64
 	LastMirroredMediaMessageID int64
 	PendingMediaMessageID      int64
 	LastHumanReplyAt           *time.Time
@@ -160,6 +161,7 @@ type Store interface {
 	RecordPendingMedia(context.Context, int64, int64) error
 	RecordMirroredMedia(context.Context, int64, int64) error
 	RecordHumanReply(context.Context, int64, int64, time.Time) error
+	RecordSuppressedMessage(context.Context, int64, int64) error
 	RecordTicketReply(context.Context, int64, *int64, *int64) error
 	Stats(context.Context) (Stats, error)
 	ClearUsage(context.Context) (int64, error)

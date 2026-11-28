@@ -43,7 +43,7 @@ CREATE INDEX IF NOT EXISTS ix_llm_token_usage_telegram_id ON llm_token_usage(tel
 CREATE TABLE IF NOT EXISTS knowledge_gaps(id BIGSERIAL PRIMARY KEY,user_query VARCHAR(2000) NOT NULL,embedding vector,best_faq_question VARCHAR(2000),max_similarity DOUBLE PRECISION,faq_count INTEGER DEFAULT 0,trigger_reason VARCHAR(20),bot_response VARCHAR(500),gap_count INTEGER NOT NULL DEFAULT 1,first_seen TIMESTAMPTZ NOT NULL DEFAULT now(),last_seen TIMESTAMPTZ NOT NULL DEFAULT now(),telegram_id BIGINT);
 CREATE TABLE IF NOT EXISTS faq(id VARCHAR(36) PRIMARY KEY,question VARCHAR(2000) NOT NULL,answer TEXT NOT NULL,embedding vector,keywords VARCHAR(2000),image VARCHAR(255));
 CREATE TABLE IF NOT EXISTS faq_metadata(key VARCHAR(50) PRIMARY KEY,val VARCHAR(256) NOT NULL);
-CREATE TABLE IF NOT EXISTS bedolaga_ticket_state(ticket_id BIGINT PRIMARY KEY,last_answered_message_id BIGINT NOT NULL,last_bot_reply_message_id BIGINT NOT NULL DEFAULT 0,last_human_reply_message_id BIGINT NOT NULL DEFAULT 0,last_mirrored_media_message_id BIGINT NOT NULL DEFAULT 0,pending_media_message_id BIGINT NOT NULL DEFAULT 0,last_human_reply_at TIMESTAMPTZ,updated_at TIMESTAMPTZ NOT NULL DEFAULT now());`
+CREATE TABLE IF NOT EXISTS bedolaga_ticket_state(ticket_id BIGINT PRIMARY KEY,last_answered_message_id BIGINT NOT NULL,last_bot_reply_message_id BIGINT NOT NULL DEFAULT 0,last_human_reply_message_id BIGINT NOT NULL DEFAULT 0,last_suppressed_message_id BIGINT NOT NULL DEFAULT 0,last_mirrored_media_message_id BIGINT NOT NULL DEFAULT 0,pending_media_message_id BIGINT NOT NULL DEFAULT 0,last_human_reply_at TIMESTAMPTZ,updated_at TIMESTAMPTZ NOT NULL DEFAULT now());`
 const FTSExpression = "to_tsvector('russian', question || ' ' || COALESCE(keywords, '') || ' ' || answer)"
 
 // Migrate is idempotent, keeps historical UTC values, and only rebuilds vectors on dimension changes.
@@ -57,7 +57,7 @@ func (s *Store) Migrate(ctx context.Context, dimension int) error {
 	if _, e := s.Pool.Exec(ctx, tables); e != nil {
 		return e
 	}
-	for _, c := range []string{"last_bot_reply_message_id", "last_human_reply_message_id", "last_mirrored_media_message_id", "pending_media_message_id"} {
+	for _, c := range []string{"last_bot_reply_message_id", "last_human_reply_message_id", "last_suppressed_message_id", "last_mirrored_media_message_id", "pending_media_message_id"} {
 		if _, e := s.Pool.Exec(ctx, "ALTER TABLE bedolaga_ticket_state ADD COLUMN IF NOT EXISTS "+c+" BIGINT NOT NULL DEFAULT 0"); e != nil {
 			return e
 		}
@@ -159,7 +159,7 @@ func (s *Store) MappingByUserMessage(ctx context.Context, user, msg int64) (*dom
 }
 func (s *Store) TicketProgress(ctx context.Context, id int64) (domain.TicketProgress, error) {
 	p := domain.TicketProgress{}
-	e := s.Pool.QueryRow(ctx, `SELECT last_answered_message_id,COALESCE(last_bot_reply_message_id,0),COALESCE(last_human_reply_message_id,0),COALESCE(last_mirrored_media_message_id,0),COALESCE(pending_media_message_id,0),last_human_reply_at FROM bedolaga_ticket_state WHERE ticket_id=$1`, id).Scan(&p.LastAnsweredMessageID, &p.LastBotReplyMessageID, &p.LastHumanReplyMessageID, &p.LastMirroredMediaMessageID, &p.PendingMediaMessageID, &p.LastHumanReplyAt)
+	e := s.Pool.QueryRow(ctx, `SELECT last_answered_message_id,COALESCE(last_bot_reply_message_id,0),COALESCE(last_human_reply_message_id,0),last_suppressed_message_id,COALESCE(last_mirrored_media_message_id,0),COALESCE(pending_media_message_id,0),last_human_reply_at FROM bedolaga_ticket_state WHERE ticket_id=$1`, id).Scan(&p.LastAnsweredMessageID, &p.LastBotReplyMessageID, &p.LastHumanReplyMessageID, &p.LastSuppressedMessageID, &p.LastMirroredMediaMessageID, &p.PendingMediaMessageID, &p.LastHumanReplyAt)
 	if errors.Is(e, pgx.ErrNoRows) {
 		e = nil
 	}
@@ -205,7 +205,11 @@ func (s *Store) RecordHumanReply(ctx context.Context, id, msg int64, at time.Tim
 	if at.IsZero() {
 		at = time.Now().UTC()
 	}
-	return s.ticketUpsert(ctx, id, "last_human_reply_message_id=GREATEST(last_human_reply_message_id,$2),last_human_reply_at=$3", msg, at)
+	return s.ticketUpsert(ctx, id, `last_human_reply_message_id=GREATEST(last_human_reply_message_id,$2),
+		last_human_reply_at=CASE WHEN $2>COALESCE(last_human_reply_message_id,0) OR last_human_reply_at IS NULL THEN $3 ELSE last_human_reply_at END`, msg, at)
+}
+func (s *Store) RecordSuppressedMessage(ctx context.Context, id, msg int64) error {
+	return s.ticketUpsert(ctx, id, "last_suppressed_message_id=GREATEST(last_suppressed_message_id,$2)", msg)
 }
 func (s *Store) RecordTicketReply(ctx context.Context, id int64, bot, answered *int64) error {
 	return s.ticketUpsert(ctx, id, "last_bot_reply_message_id=COALESCE($2,last_bot_reply_message_id),last_answered_message_id=COALESCE($3,last_answered_message_id)", bot, answered)
