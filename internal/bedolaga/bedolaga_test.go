@@ -10,9 +10,12 @@ import (
 	"net/http/httptest"
 	"os"
 	"strings"
+	"supportbot/internal/bot"
 	"supportbot/internal/diagnostics"
+	"supportbot/internal/domain"
 	"sync"
 	"testing"
+	"time"
 )
 
 type panelFixture struct {
@@ -60,11 +63,161 @@ func (f *panelFixture) serve(w http.ResponseWriter, r *http.Request) {
 		io.WriteString(w, `{}`)
 	}
 }
+func (f *panelFixture) replyCount() int {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return f.posts
+}
 func newPanel(t *testing.T) (*panelFixture, *Client) {
 	f := &panelFixture{ticket: Ticket{ID: 7, UserID: 12, Title: "issue", Status: "open", Messages: []TicketMessage{{ID: 10, Text: "question"}}}, telegramID: 5_000_000_042}
 	server := httptest.NewServer(http.HandlerFunc(f.serve))
 	t.Cleanup(server.Close)
 	return f, NewClient(server.URL, "test-only-key", server.Client())
+}
+
+type ticketProgressStore struct {
+	domain.Store
+	progress domain.TicketProgress
+}
+
+func (s *ticketProgressStore) TicketProgress(context.Context, int64) (domain.TicketProgress, error) {
+	return s.progress, nil
+}
+func (s *ticketProgressStore) PendingMediaTicketIDs(context.Context, int) ([]int64, error) {
+	return nil, nil
+}
+func (s *ticketProgressStore) RecordHumanReply(_ context.Context, _, id int64, at time.Time) error {
+	s.progress.LastHumanReplyMessageID = id
+	s.progress.LastHumanReplyAt = &at
+	return nil
+}
+func (s *ticketProgressStore) RecordSuppressedMessage(_ context.Context, _, id int64) error {
+	s.progress.LastSuppressedMessageID = max(s.progress.LastSuppressedMessageID, id)
+	return nil
+}
+func (s *ticketProgressStore) RecordTicketReply(_ context.Context, _ int64, reply, answered *int64) error {
+	if reply != nil {
+		s.progress.LastBotReplyMessageID = *reply
+	}
+	if answered != nil {
+		s.progress.LastAnsweredMessageID = *answered
+	}
+	return nil
+}
+
+type ticketModel struct {
+	domain.LLM
+	questions []string
+	onChat    func()
+}
+
+func (m *ticketModel) Chat(_ context.Context, question string, _ int64) (domain.Reply, error) {
+	m.questions = append(m.questions, question)
+	if m.onChat != nil {
+		m.onChat()
+	}
+	return domain.Reply{Text: "bot reply"}, nil
+}
+
+func newTicketAnswerer(c TicketAPI, store domain.Store, model domain.LLM, now time.Time) *Answerer {
+	state := bot.NewConversationState(30*time.Minute, time.Hour)
+	state.Now = func() time.Time { return now }
+	a := NewAnswerer(context.Background(), c, model, store, bot.NewRateLimiter(), nil, nil, nil, state, 1)
+	a.Now = state.Now
+	return a
+}
+
+func TestSweepDoesNotReplayMessageHandedToOperator(t *testing.T) {
+	ctx := context.Background()
+	panel, client := newPanel(t)
+	store := &ticketProgressStore{}
+	model := &ticketModel{}
+	now := time.Date(2026, 11, 28, 10, 24, 0, 0, time.UTC)
+	answerer := newTicketAnswerer(client, store, model, now)
+	answerer.State.RecordOperator(5_000_000_042)
+	answerer.Handle(ctx, 7)
+	if got := store.progress.LastSuppressedMessageID; got != 10 {
+		t.Fatalf("suppressed message ID = %d, want 10", got)
+	}
+
+	afterPause := now.Add(31 * time.Minute)
+	restarted := newTicketAnswerer(client, store, model, afterPause)
+	restarted.Sweep(ctx, 50)
+	restarted.Drain(ctx)
+	if posts := panel.replyCount(); len(model.questions) != 0 || posts != 0 {
+		t.Fatalf("old message retried after restart: questions %q, replies %d", model.questions, posts)
+	}
+
+	panel.mu.Lock()
+	panel.ticket.Messages = append(panel.ticket.Messages, TicketMessage{ID: 11, Text: "new question"})
+	panel.mu.Unlock()
+	next := newTicketAnswerer(client, store, model, afterPause)
+	next.Handle(ctx, 7)
+	if posts := panel.replyCount(); len(model.questions) != 1 || model.questions[0] != "new question" || posts != 1 {
+		t.Fatalf("expected one reply to the new message, got questions %q, replies %d", model.questions, posts)
+	}
+}
+
+func TestTicketSweepUsesTimeOfOperatorReply(t *testing.T) {
+	operatorAt := time.Date(2026, 11, 28, 10, 24, 0, 0, time.UTC)
+	for _, tc := range []struct {
+		name          string
+		followUpDelay time.Duration
+		wantReplies   int
+	}{
+		{"sent during the pause", time.Minute, 0},
+		{"sent after the pause", 30 * time.Minute, 1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			panel, client := newPanel(t)
+			panel.mu.Lock()
+			panel.ticket.Messages = append(panel.ticket.Messages,
+				TicketMessage{ID: 11, Admin: true, CreatedAt: operatorAt.Format(time.RFC3339)},
+				TicketMessage{ID: 12, Text: "follow-up", CreatedAt: operatorAt.Add(tc.followUpDelay).Format(time.RFC3339)},
+			)
+			panel.mu.Unlock()
+			store := &ticketProgressStore{}
+			model := &ticketModel{}
+			answerer := newTicketAnswerer(client, store, model, operatorAt.Add(31*time.Minute))
+			answerer.Handle(context.Background(), 7)
+			if posts := panel.replyCount(); len(model.questions) != tc.wantReplies || posts != tc.wantReplies {
+				t.Fatalf("questions %q, replies %d, want %d", model.questions, posts, tc.wantReplies)
+			}
+		})
+	}
+}
+
+func TestUnansweredDoesNotReopenOperatorReplyAfterBotPost(t *testing.T) {
+	progress := domain.TicketProgress{LastAnsweredMessageID: 8, LastBotReplyMessageID: 11}
+	ticket := Ticket{Status: "answered", Messages: []TicketMessage{{ID: 10}, {ID: 11, Admin: true}}}
+	if m := Unanswered(ticket, progress); m == nil || m.ID != 10 {
+		t.Fatalf("user message received during bot POST was lost: %+v", m)
+	}
+	ticket.Messages = append(ticket.Messages, TicketMessage{ID: 12, Admin: true})
+	if m := Unanswered(ticket, progress); m != nil {
+		t.Fatalf("operator already responded in the ticket, got unanswered message %+v", m)
+	}
+	ticket.Messages = ticket.Messages[:2]
+	progress.LastHumanReplyMessageID = 12
+	if m := Unanswered(ticket, progress); m != nil {
+		t.Fatalf("stored operator reply must cover a stale ticket response, got %+v", m)
+	}
+}
+
+func TestBotDropsReplyWhenOperatorRespondsDuringGeneration(t *testing.T) {
+	panel, client := newPanel(t)
+	store := &ticketProgressStore{}
+	model := &ticketModel{onChat: func() {
+		panel.mu.Lock()
+		defer panel.mu.Unlock()
+		panel.ticket.Status = "answered"
+		panel.ticket.Messages = append(panel.ticket.Messages, TicketMessage{ID: 11, Admin: true})
+	}}
+	answerer := newTicketAnswerer(client, store, model, time.Now())
+	answerer.Handle(context.Background(), 7)
+	if posts := panel.replyCount(); len(model.questions) != 1 || posts != 0 {
+		t.Fatalf("expected the generated reply to be discarded, got questions %q, replies %d", model.questions, posts)
+	}
 }
 
 func TestReplyIsSentOnceAfterGatewayFailureAndAcceptedNoID(t *testing.T) {

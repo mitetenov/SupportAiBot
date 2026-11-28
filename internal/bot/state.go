@@ -47,9 +47,14 @@ func (s *ConversationState) LastQuery(id int64) *LastQuery {
 	return &q
 }
 func (s *ConversationState) RecordOperator(id int64) {
+	s.RecordOperatorAt(id, s.Now())
+}
+func (s *ConversationState) RecordOperatorAt(id int64, at time.Time) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.operators[id] = s.Now()
+	if at.After(s.operators[id]) {
+		s.operators[id] = at
+	}
 }
 func (s *ConversationState) OperatorActive(id int64) bool {
 	s.mu.Lock()

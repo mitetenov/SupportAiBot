@@ -41,7 +41,6 @@ type Answerer struct {
 	slots         chan struct{}
 	mu            sync.Mutex
 	active, rerun map[int64]bool
-	suppressed    map[int64]int64
 	backoff       map[int64]ticketBackoff
 	wg            sync.WaitGroup
 	ctx           context.Context
@@ -54,7 +53,7 @@ func NewAnswerer(ctx context.Context, c TicketAPI, llm domain.LLM, store domain.
 		max = 1
 	}
 	work, cancel := context.WithCancel(ctx)
-	return &Answerer{Client: c, LLM: llm, Store: store, Rate: rate, Notifier: notifier, Forwarder: forward, Gaps: gaps, State: state, Now: time.Now, slots: make(chan struct{}, max), active: map[int64]bool{}, rerun: map[int64]bool{}, suppressed: map[int64]int64{}, backoff: map[int64]ticketBackoff{}, ctx: work, cancel: cancel}
+	return &Answerer{Client: c, LLM: llm, Store: store, Rate: rate, Notifier: notifier, Forwarder: forward, Gaps: gaps, State: state, Now: time.Now, slots: make(chan struct{}, max), active: map[int64]bool{}, rerun: map[int64]bool{}, backoff: map[int64]ticketBackoff{}, ctx: work, cancel: cancel}
 }
 func (a *Answerer) Schedule(id int64) {
 	a.mu.Lock()
@@ -134,7 +133,6 @@ func (a *Answerer) backingOff(id int64) bool {
 func (a *Answerer) clear(id int64) {
 	a.mu.Lock()
 	delete(a.backoff, id)
-	delete(a.suppressed, id)
 	a.mu.Unlock()
 }
 func (a *Answerer) replyFailed(ctx context.Context, id, user int64) {
@@ -157,34 +155,68 @@ func (a *Answerer) replyFailed(ctx context.Context, id, user int64) {
 }
 func Unanswered(t Ticket, p domain.TicketProgress) *TicketMessage {
 	m := t.LastUser()
-	if m == nil || p.LastAnsweredMessageID >= m.ID {
+	if m == nil || max(p.LastAnsweredMessageID, p.LastSuppressedMessageID) >= m.ID || p.LastHumanReplyMessageID > m.ID {
 		return nil
 	}
-	if t.Awaits() || (t.Status == "answered" && p.LastBotReplyMessageID > m.ID) {
+	if t.Awaits() {
 		return m
 	}
-	return nil
+	// A user message can arrive while the bot is posting its previous answer.
+	latest := t.Last()
+	if t.Status != "answered" || !latest.Admin || p.LastBotReplyMessageID <= m.ID || latest.ID != p.LastBotReplyMessageID {
+		return nil
+	}
+	for _, reply := range t.Messages {
+		if reply.Admin && reply.ID > m.ID && reply.ID != p.LastBotReplyMessageID {
+			return nil
+		}
+	}
+	return m
 }
-func (a *Answerer) human(ctx context.Context, t Ticket, p domain.TicketProgress, user int64) (bool, error) {
-	latest := int64(0)
-	if p.LastBotReplyMessageID > 0 {
+func (a *Answerer) operatorActive(ctx context.Context, t Ticket, p domain.TicketProgress, last *TicketMessage, user int64) (bool, error) {
+	now := a.Now()
+	// When an accepted bot reply has no ID, its entry may look like a human reply.
+	if p.LastAnsweredMessageID <= p.LastBotReplyMessageID {
+		var latest TicketMessage
 		for _, m := range t.Messages {
-			if m.Admin && m.ID > p.LastBotReplyMessageID && m.ID > latest {
-				latest = m.ID
+			if m.Admin && m.ID > p.LastBotReplyMessageID && m.ID >= p.LastHumanReplyMessageID && m.ID > latest.ID {
+				latest = m
 			}
 		}
-	}
-	if latest == 0 {
-		return a.State.OperatorActive(user), nil
-	}
-	if latest > p.LastHumanReplyMessageID {
-		if e := a.Store.RecordHumanReply(ctx, t.ID, latest, a.Now().UTC()); e != nil {
-			return false, e
+		at := latest.createdAt()
+		if p.HumanReplyIsNew(latest.ID) {
+			if at.IsZero() {
+				at = now.UTC()
+			}
+			if e := a.Store.RecordHumanReply(ctx, t.ID, latest.ID, at); e != nil {
+				return false, e
+			}
+			if now.Sub(at) < a.State.Suppression {
+				a.State.RecordOperatorAt(user, at)
+			}
 		}
-		a.State.RecordOperator(user)
+		if !at.IsZero() {
+			p.LastHumanReplyAt = &at
+		}
+	}
+	if a.State.OperatorActive(user) || p.HumanRecentlyActive(now, a.State.Suppression) {
 		return true, nil
 	}
-	return a.State.OperatorActive(user) || p.HumanRecentlyActive(a.Now(), a.State.Suppression), nil
+	// A sweep may first see the user message after the operator's window has elapsed.
+	arrived := last.createdAt()
+	return p.LastHumanReplyAt != nil && !arrived.IsZero() && !arrived.Before(*p.LastHumanReplyAt) && p.HumanRecentlyActive(arrived, a.State.Suppression), nil
+}
+func (a *Answerer) handOffToOperator(ctx context.Context, t Ticket, p domain.TicketProgress, last *TicketMessage, u *telegram.User) (bool, error) {
+	active, e := a.operatorActive(ctx, t, p, last, u.ID)
+	if e != nil || !active {
+		return false, e
+	}
+	if e = a.Store.RecordSuppressedMessage(ctx, t.ID, last.ID); e != nil {
+		return false, e
+	}
+	a.clear(t.ID)
+	a.mirror(ctx, t, u, bot.Message("bedolaga.suppressed", t.ID, t.Title, t.Question(last)), true)
+	return true, nil
 }
 func (a *Answerer) mirror(ctx context.Context, t Ticket, u *telegram.User, text string, escalate bool) {
 	if a.Forwarder != nil {
@@ -226,6 +258,29 @@ func (a *Answerer) reconcile(ctx context.Context, id, answered int64) {
 		}
 	}
 }
+func (a *Answerer) replyStillCurrent(ctx context.Context, id, messageID int64, u *telegram.User) (bool, error) {
+	fresh := a.Client.GetTicket(ctx, id)
+	if fresh == nil {
+		return false, nil
+	}
+	p, e := a.Store.TicketProgress(ctx, id)
+	if e != nil {
+		return false, e
+	}
+	last := Unanswered(*fresh, p)
+	if last == nil {
+		a.clear(id)
+		return false, nil
+	}
+	if last.ID > messageID {
+		a.markRerun(id)
+	}
+	if last.ID != messageID {
+		return false, nil
+	}
+	handedOff, e := a.handOffToOperator(ctx, *fresh, p, last, u)
+	return !handedOff && e == nil, e
+}
 func (a *Answerer) answer(ctx context.Context, id int64) error {
 	ticket := a.Client.GetTicket(ctx, id)
 	if ticket == nil {
@@ -248,9 +303,6 @@ func (a *Answerer) answer(ctx context.Context, id int64) error {
 		a.clear(id)
 		return nil
 	}
-	if last != nil && a.backingOff(id) && !hasMedia {
-		return nil
-	}
 	lookup := a.Client.Resolve(ctx, t.UserID)
 	if !lookup.Known {
 		return nil
@@ -268,27 +320,14 @@ func (a *Answerer) answer(ctx context.Context, id int64) error {
 		a.clear(id)
 		return nil
 	}
-	if a.backingOff(id) {
+	handedOff, e := a.handOffToOperator(ctx, t, p, last, &u)
+	if e != nil || handedOff {
+		return e
+	}
+	if a.backingOff(id) || !a.Rate.Acquire(u.ID) {
 		return nil
 	}
 	question := t.Question(last)
-	human, e := a.human(ctx, t, p, u.ID)
-	if e != nil {
-		return e
-	}
-	if human {
-		a.mu.Lock()
-		seen := a.suppressed[id] == last.ID
-		a.suppressed[id] = last.ID
-		a.mu.Unlock()
-		if !seen {
-			a.mirror(ctx, t, &u, bot.Message("bedolaga.suppressed", t.ID, t.Title, question), true)
-		}
-		return nil
-	}
-	if !a.Rate.Acquire(u.ID) {
-		return nil
-	}
 	media, resolved := mediaMap[last.ID]
 	if !resolved && last.HasMedia {
 		media = a.Client.DescribeMedia(ctx, t.ID, last.ID, last.MediaType)
@@ -298,6 +337,10 @@ func (a *Answerer) answer(ctx context.Context, id int64) error {
 		image, mime = a.Client.Image(ctx, media)
 	}
 	if strings.TrimSpace(question) == "" && image == "" {
+		current, e := a.replyStillCurrent(ctx, t.ID, last.ID, &u)
+		if e != nil || !current {
+			return e
+		}
 		posted := a.Client.Reply(ctx, t.ID, bot.Message("bedolaga.nothing.to.answer"))
 		if posted == nil {
 			a.replyFailed(ctx, t.ID, u.ID)
@@ -334,33 +377,9 @@ func (a *Answerer) answer(ctx context.Context, id int64) error {
 		note = bot.Message("bedolaga.escalation.note")
 	}
 	answer = bot.Truncate(answer, MaxReplyLength-len([]rune(note)))
-	fresh := a.Client.GetTicket(ctx, t.ID)
-	if fresh == nil {
-		return nil
-	}
-	if fresh.Status != t.Status && (!OpenStatus(fresh.Status) || !OpenStatus(t.Status)) {
-		a.clear(t.ID)
-		return nil
-	}
-	snapshot := last.ID
-	if m := t.Last(); m != nil {
-		snapshot = m.ID
-	}
-	newUser := false
-	for _, m := range fresh.Messages {
-		if m.ID > snapshot {
-			if m.Admin {
-				a.mu.Lock()
-				delete(a.backoff, t.ID)
-				a.mu.Unlock()
-				return nil
-			}
-			newUser = true
-		}
-	}
-	if newUser {
-		a.markRerun(t.ID)
-		return nil
+	current, e := a.replyStillCurrent(ctx, t.ID, last.ID, &u)
+	if e != nil || !current {
+		return e
 	}
 	posted := a.Client.Reply(ctx, t.ID, answer+note)
 	if posted == nil {
