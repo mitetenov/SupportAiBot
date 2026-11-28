@@ -31,7 +31,17 @@ type TicketMessage struct {
 	Admin     bool   `json:"is_from_admin"`
 	HasMedia  bool   `json:"has_media"`
 	MediaType string `json:"media_type"`
+	CreatedAt string `json:"created_at"`
 }
+
+func (m TicketMessage) createdAt() time.Time {
+	if at, err := time.Parse(time.RFC3339Nano, m.CreatedAt); err == nil {
+		return at
+	}
+	at, _ := time.Parse("2006-01-02T15:04:05", m.CreatedAt)
+	return at
+}
+
 type Ticket struct {
 	ID       int64           `json:"id"`
 	UserID   int64           `json:"user_id"`
