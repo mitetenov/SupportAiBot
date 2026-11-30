@@ -2,10 +2,12 @@ package llm
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"io"
 	"net/http"
 	"strings"
+	"supportbot/internal/config"
 	"supportbot/internal/domain"
 	"supportbot/internal/mcp"
 	"sync"
@@ -155,6 +157,84 @@ func TestBarePromiseNudgeProducesTerminalAnswer(t *testing.T) {
 		t.Fatalf("%+v %v", reply, err)
 	}
 }
+
+func TestOpenAIGPT62AttachmentsAndToolReplay(t *testing.T) {
+	for _, tc := range []struct {
+		model string
+		pdf   bool
+	}{
+		{model: "gpt-6.2-sol"},
+		{model: "gpt-6.2-astra", pdf: true},
+	} {
+		t.Run(tc.model, func(t *testing.T) {
+			const reasoningItem = `{"type":"reasoning","id":"rs_1","summary":[]}`
+			const callItem = `{"type":"function_call","id":"fc_1","name":"example","call_id":"call_1","arguments":"{}"}`
+			router := &fakeRouter{}
+			requests := 0
+			client := &http.Client{Transport: roundTripFunc(func(req *http.Request) (*http.Response, error) {
+				requests++
+				var body Object
+				if err := json.NewDecoder(req.Body).Decode(&body); err != nil {
+					t.Fatal(err)
+				}
+				if req.URL.Path != "/v1/responses" || body["model"] != tc.model || obj(body["reasoning"])["effort"] != "medium" {
+					t.Fatalf("unexpected Responses request %s: %v", req.URL.Path, body)
+				}
+				input := arr(body["input"])
+				if requests == 1 {
+					tools := arr(body["tools"])
+					if len(tools) != 1 || obj(tools[0])["type"] != "function" || obj(tools[0])["name"] != "example" {
+						t.Fatalf("unexpected tools: %v", tools)
+					}
+					if len(input) == 0 {
+						t.Fatal("missing input")
+					}
+					parts := arr(obj(input[len(input)-1])["content"])
+					if len(parts) != 2 || obj(parts[0])["text"] != "Проверь вложение" {
+						t.Fatalf("unexpected attachment input: %v", parts)
+					}
+					attachment := obj(parts[1])
+					if tc.pdf {
+						if attachment["type"] != "input_file" || attachment["filename"] != "document.pdf" || attachment["file_data"] != "data:application/pdf;base64,JVBERi0=" {
+							t.Errorf("invalid PDF input: %v", attachment)
+						}
+					} else if attachment["type"] != "input_image" || attachment["image_url"] != "data:image/png;base64,YWJj" {
+						t.Errorf("invalid image input: %v", attachment)
+					}
+					return httpJSON(200, `{"output":[`+reasoningItem+`,`+callItem+`]}`), nil
+				}
+				if len(input) < 3 {
+					t.Fatalf("missing tool continuation: %v", input)
+				}
+				want := jsonObject(`{"type":"function_call_output","call_id":"call_1","output":"{\"fact\":\"active\"}"}`)
+				for i, item := range []Object{jsonObject(reasoningItem), jsonObject(callItem), want} {
+					if got := input[len(input)-3+i]; jsonText(got) != jsonText(item) {
+						t.Errorf("replayed item = %v, want %v", got, item)
+					}
+				}
+				return httpJSON(200, `{"output":[{"type":"message","content":[{"type":"output_text","text":"Готово."}]}]}`), nil
+			})}
+			settings := config.Default()
+			settings.OpenAIAPIKey = "sk-test"
+			settings.OpenAIModel = tc.model
+			settings.ReasoningEffort = "medium"
+			engine, err := New(settings, router, nil, nil, nil, client)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var reply domain.Reply
+			if tc.pdf {
+				reply, err = engine.ChatWithPDF(t.Context(), "Проверь вложение", 42, "JVBERi0=")
+			} else {
+				reply, err = engine.ChatWithImage(t.Context(), "Проверь вложение", 42, "YWJj", "image/png")
+			}
+			if err != nil || reply.Text != "Готово." || requests != 2 || router.calls != 1 {
+				t.Fatalf("reply=%+v err=%v requests=%d tool calls=%d", reply, err, requests, router.calls)
+			}
+		})
+	}
+}
+
 func TestImageSkipsIncapablePrimaryAndPDFUsesNativeFiles(t *testing.T) {
 	for _, pdf := range []bool{false, true} {
 		calls := 0

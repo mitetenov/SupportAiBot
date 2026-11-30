@@ -12,9 +12,14 @@ func effortSet(s string) map[string]bool {
 	}
 	return m
 }
+
+func isGPT62(model string) bool {
+	return model == "gpt-6.2-sol" || model == "gpt-6.2-astra"
+}
+
 func openAIEfforts(model string) map[string]bool {
 	switch {
-	case model == "gpt-6-astra":
+	case model == "gpt-6-astra" || isGPT62(model):
 		return effortSet("low medium high xhigh max")
 	case model == "gpt-6-sol" || model == "gpt-6-luna" || strings.HasPrefix(model, "gpt-5.6"):
 		return effortSet("none low medium high xhigh max")

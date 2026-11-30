@@ -116,6 +116,40 @@ func TestProviderMediaAndRawReplay(t *testing.T) {
 		t.Fatal("OpenAI raw output lost")
 	}
 }
+
+func TestOpenAIGPT62Reasoning(t *testing.T) {
+	for _, model := range []string{"gpt-6.2-sol", "gpt-6.2-astra"} {
+		t.Run(model, func(t *testing.T) {
+			for _, effort := range []string{"", "none", "minimal"} {
+				_, err := NewProvider(ProviderConfig{Name: "openai", Model: model, APIKey: "test", ReasoningEffort: effort}, nil, nil)
+				if err == nil {
+					t.Errorf("accepted unsupported effort %q", effort)
+				}
+			}
+			temperature := 0.25
+			for _, effort := range []string{"low", "medium", "high", "xhigh", "max"} {
+				p, err := NewProvider(ProviderConfig{Name: "openai", Model: model, APIKey: "test", ReasoningEffort: effort, Temperature: &temperature}, nil, nil)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if got := p.EffectiveReasoningEffort(); got != effort {
+					t.Errorf("effective effort = %q, want %q", got, effort)
+				}
+				body, err := p.BuildRequest(nil)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if got := obj(body["reasoning"])["effort"]; got != effort {
+					t.Errorf("request effort = %v, want %q", got, effort)
+				}
+				if _, exists := body["temperature"]; exists {
+					t.Error("request includes unsupported temperature")
+				}
+			}
+		})
+	}
+}
+
 func TestTerminalErrorAndReasoning(t *testing.T) {
 	for _, provider := range []string{"zai", "openrouter"} {
 		p, _ := NewProvider(ProviderConfig{Name: provider, Model: "custom", APIKey: "test"}, nil, nil)
