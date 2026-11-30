@@ -266,16 +266,15 @@ Compose: он должен быть `["CMD", "/app/supportbot", "healthcheck"]`,
 > изображений (OpenAI, Gemini, DeepSeek Flash или Z.AI GLM-5.3-Flash). Если цепочка состоит только из текстовых моделей,
 > бот сразу возвращает понятное сообщение с просьбой описать проблему текстом.
 
-Z.AI `glm-5.3-flash` и `glm-5.3-flashx` поддерживают фото и PDF в личном Telegram-чате:
-фото передаются как `image_url`, PDF — как `file.file_data` с Base64 Data URL
-(`application/pdf`), без передачи Telegram download URL или токена бота.
+Z.AI `glm-5.3-flash`, `glm-5.3-flashx` и OpenAI `gpt-6.2-sol`, `gpt-6.2-astra`
+принимают фото и PDF в личном Telegram-чате. PDF передаётся как Base64 Data URL
+(`application/pdf`) в `file.file_data` для Z.AI и как `input_file` для OpenAI.
 PDF ограничены 20 МБ: проверяются заявленный размер, размер при скачивании и PDF-заголовок.
 Подпись и соседние текстовые сообщения сохраняются; каждое новое вложение начинает отдельный
 ход, если в буфере уже есть фото или PDF. В постоянной истории хранится только текст, без Base64.
 Для фото и PDF выбирается первый совместимый провайдер в заданной цепочке.
-PDF поддерживает только адаптер Z.AI GLM-5.3-Flash; остальные клиенты для PDF пропускаются.
 При отсутствии совместимого клиента бот предлагает описать проблему текстом или вызвать оператора.
-Форматы запросов сверены с [официальной схемой Z.AI API](https://docs.z.ai/openapi.json).
+Форматы запросов описаны в [схеме Z.AI API](https://docs.z.ai/openapi.json) и [руководстве OpenAI по файлам](https://developers.openai.com/api/docs/guides/file-inputs).
 
 #### Согласованные примеры конфигурации
 
@@ -381,9 +380,13 @@ Telegram-идентичности разговора.
 нативную настройку выбранной модели. Известные несовместимые пары модель/профиль
 отклоняются при старте. OpenAI GPT-5.6 принимает `none`, `low`, `medium`,
 `high`, `xhigh`, `max`. GPT-6 Sol и Luna принимают те же уровни; GPT-6 Astra
-принимает `low`, `medium`, `high`, `xhigh`, `max` и отклоняет `none`. Все три
-модели работают через Responses API с MCP-инструментами. Gemini преобразует
-`xhigh`/`max` в `high`.
+принимает `low`, `medium`, `high`, `xhigh`, `max`.
+Gemini преобразует `xhigh`/`max` в `high`.
+
+`gpt-6.2-sol` и `gpt-6.2-astra` также принимают `low`, `medium`, `high`, `xhigh`,
+`max`. При `none` или `minimal` бот сообщит об ошибке при старте. Модели работают
+через Responses API с MCP-инструментами. `OPENAI_TEMPERATURE` для них игнорируется.
+[Параметры GPT‑6.2 в OpenAI API](https://developers.openai.com/api/docs/guides/latest-model#update-api-and-model-parameters).
 
 DeepSeek использует [нативные параметры thinking](https://api-docs.deepseek.com/guides/thinking_mode/):
 `none` отключает reasoning, `minimal`/`low` преобразуются в `low`,
@@ -634,7 +637,7 @@ curl -X POST "$PANEL_URL/webhooks" \
 
 | Провайдер | Поддерживаемые модели | Скриншоты | Можно использовать для индекса FAQ |
 |---|---|---|---|
-| OpenAI | `gpt-6-astra`, `gpt-6-sol`, `gpt-6-luna`, `gpt-5.6-sol`, `gpt-5.6-terra`, `gpt-5.6-luna` | да | да |
+| OpenAI | `gpt-6.2-astra`, `gpt-6.2-sol`, `gpt-6-astra`, `gpt-6-sol`, `gpt-6-luna`, `gpt-5.6-sol`, `gpt-5.6-terra`, `gpt-5.6-luna` | да | да |
 | Gemini | `gemini-3.6-flash`, `gemini-3.5-flash`, `gemini-3.5-flash-lite`, `gemini-3.1-flash-lite` | да | да |
 | DeepSeek | `deepseek-flash` (V4.1 Flash), `deepseek-v4-flash` (временный алиас), `deepseek-v4-pro` | да, только Flash | нет |
 | Groq | `llama-3.3-70b-versatile` и другие модели Groq | нет | нет |

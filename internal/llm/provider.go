@@ -143,7 +143,16 @@ func (p *Provider) SupportsImages() bool {
 	}
 	return false
 }
-func (p *Provider) SupportsPDF() bool { return p.Config.Name == "zai" && p.SupportsImages() }
+func (p *Provider) SupportsPDF() bool {
+	switch p.Config.Name {
+	case "openai":
+		return isGPT62(strings.ToLower(strings.TrimSpace(p.Config.Model)))
+	case "zai":
+		return p.SupportsImages()
+	default:
+		return false
+	}
+}
 func DynamicContext(faq string, key int64, now time.Time) string {
 	trusted := fmt.Sprintf("Текущая дата UTC: %s\nTelegram ID: %d", now.UTC().Format("2006-01-02"), key)
 	if strings.TrimSpace(faq) != "" {
@@ -191,6 +200,8 @@ func (p *Provider) Initial(message string, key int64, faq, data, mime string, hi
 			parts = append(parts, Object{"type": typ, "text": message})
 		}
 		switch {
+		case p.Config.Name == "openai" && mime == "application/pdf":
+			parts = append(parts, Object{"type": "input_file", "filename": "document.pdf", "file_data": uri})
 		case p.Config.Name == "openai":
 			parts = append(parts, Object{"type": "input_image", "image_url": uri})
 		case mime == "application/pdf":
@@ -245,10 +256,11 @@ func (p *Provider) BuildRequest(conversation []Object) (Object, error) {
 	case "openai":
 		delete(body, "messages")
 		body["input"] = conversation
-		if len(openAIEfforts(model)) > 0 {
+		reasoningModel := len(openAIEfforts(model)) > 0
+		if reasoningModel {
 			body["reasoning"] = Object{"effort": effort}
 		}
-		if p.Config.Temperature != nil && (len(openAIEfforts(model)) == 0 || effort == "none") {
+		if p.Config.Temperature != nil && !isGPT62(model) && (!reasoningModel || effort == "none") {
 			body["temperature"] = *p.Config.Temperature
 		}
 	case "gemini":
