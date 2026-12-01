@@ -398,3 +398,40 @@ func TestStartDiscardsPendingUserBurst(t *testing.T) {
 		t.Fatal("reset answered old buffered question")
 	}
 }
+
+type recordedTicketReplies struct {
+	TicketRelay
+	replies map[int64]string
+}
+
+func (r recordedTicketReplies) ReplyText(_ context.Context, ticket, _ int64, text string) bool {
+	r.replies[ticket] = text
+	return true
+}
+
+func TestPeipivoOperatorRepliesStayInTheirTicketTopics(t *testing.T) {
+	router, api, store, _ := fixture(t)
+	peipivo := recordedTicketReplies{replies: map[int64]string{}}
+	legacy := recordedTicketReplies{replies: map[int64]string{}}
+	router.PeipivoRelay, router.Relay = peipivo, legacy
+	first, second := int64(7), int64(8)
+	store.topics[PeipivoTopicUserID(first)] = domain.Topic{UserID: PeipivoTopicUserID(first), TopicID: 77, ActiveTicketID: &first}
+	store.topics[PeipivoTopicUserID(second)] = domain.Topic{UserID: PeipivoTopicUserID(second), TopicID: 88, ActiveTicketID: &second}
+	store.topics[42] = domain.Topic{UserID: 42, TopicID: 71, ActiveTicketID: &first}
+	for _, input := range []struct {
+		topic int64
+		text  string
+	}{{77, "first"}, {88, "second"}, {71, "legacy"}} {
+		router.Handle(t.Context(), telegram.Update{Message: &telegram.Message{
+			ID: input.topic + 100, ThreadID: input.topic, Chat: telegram.Chat{ID: -100}, From: &telegram.User{ID: 7}, Text: input.text,
+		}})
+	}
+	if peipivo.replies[first] != "first" || peipivo.replies[second] != "second" || legacy.replies[first] != "legacy" {
+		t.Fatalf("incorrect backend routing: Peipivo=%v legacy=%v", peipivo.replies, legacy.replies)
+	}
+	for _, call := range api.snapshot() {
+		if call.Method == "sendMessage" && call.Payload["chat_id"] != float64(-100) {
+			t.Fatal("operator reply was sent outside its forum topic")
+		}
+	}
+}

@@ -13,6 +13,7 @@ import (
 	"net/textproto"
 	"net/url"
 	"path"
+	"slices"
 	"strconv"
 	"strings"
 	"supportbot/internal/diagnostics"
@@ -47,6 +48,7 @@ type Ticket struct {
 	UserID   int64           `json:"user_id"`
 	Title    string          `json:"title"`
 	Status   string          `json:"status"`
+	Source   string          `json:"source"`
 	Priority string          `json:"priority"`
 	Messages []TicketMessage `json:"messages"`
 }
@@ -73,12 +75,29 @@ func (t Ticket) Question(m *TicketMessage) string {
 	text := ""
 	if m != nil {
 		text = strings.TrimSpace(m.Text)
+		if t.Source == "peipivo" {
+			var parts []string
+			for i := len(t.Messages) - 1; i >= 0 && len(parts) < 4; i-- {
+				message := t.Messages[i]
+				if message.ID > m.ID {
+					continue
+				}
+				if message.Admin {
+					break
+				}
+				if part := strings.TrimSpace(message.Text); part != "" {
+					parts = append(parts, part)
+				}
+			}
+			slices.Reverse(parts)
+			text = strings.Join(parts, "\n\n")
+		}
 	}
 	title := strings.TrimSpace(t.Title)
 	if text == "" {
 		return title
 	}
-	if len(t.Messages) == 1 && title != "" && !strings.Contains(strings.ToLower(text), strings.ToLower(title)) {
+	if (len(t.Messages) == 1 || t.Source == "peipivo") && title != "" && !strings.Contains(strings.ToLower(text), strings.ToLower(title)) {
 		return title + "\n\n" + text
 	}
 	return text
@@ -89,7 +108,10 @@ type Lookup struct {
 	TelegramID *int64
 	User       telegram.User
 }
-type PostedReply struct{ MessageID *int64 }
+type PostedReply struct {
+	MessageID  *int64
+	Superseded bool
+}
 type Client struct {
 	BaseURL, Key string
 	HTTP         *http.Client
@@ -151,24 +173,34 @@ func (c *Client) GetTicket(ctx context.Context, id int64) *Ticket {
 func (c *Client) List(ctx context.Context, limit int) []int64 {
 	ids := []int64{}
 	for _, status := range []string{"open", "pending"} {
-		code, b, e := c.request(ctx, "GET", fmt.Sprintf("/tickets?status=%s&limit=%d", status, limit), nil)
-		if e != nil || code != 200 {
-			continue
-		}
-		var rows []map[string]json.RawMessage
-		if json.Unmarshal(b, &rows) != nil {
-			var envelope struct {
-				Items []map[string]json.RawMessage `json:"items"`
+		route := fmt.Sprintf("/tickets?status=%s&limit=%d", status, limit)
+		for after := int64(0); ; {
+			pageRoute := route
+			if after > 0 {
+				pageRoute += fmt.Sprintf("&after=%d", after)
 			}
-			if json.Unmarshal(b, &envelope) != nil {
-				continue
+			code, b, e := c.request(ctx, "GET", pageRoute, nil)
+			if e != nil || code != 200 {
+				break
 			}
-			rows = envelope.Items
-		}
-		for _, row := range rows {
-			if id, ok := parseID(row["id"]); ok {
-				ids = append(ids, id)
+			var page struct {
+				Items []struct {
+					ID json.RawMessage `json:"id"`
+				} `json:"items"`
+				NextAfter int64 `json:"next_after"`
 			}
+			if json.Unmarshal(b, &page.Items) != nil && json.Unmarshal(b, &page) != nil {
+				break
+			}
+			for _, row := range page.Items {
+				if id, ok := parseID(row.ID); ok && id > 0 {
+					ids = append(ids, id)
+				}
+			}
+			if page.NextAfter <= after {
+				break
+			}
+			after = page.NextAfter
 		}
 	}
 	return ids
@@ -192,8 +224,11 @@ func truncate(s string, n int) string {
 	}
 	return s
 }
-func (c *Client) postReply(ctx context.Context, id int64, payload any) *PostedReply {
+func (c *Client) postReply(ctx context.Context, id int64, payload any, guarded bool) *PostedReply {
 	code, b, e := c.request(ctx, "POST", fmt.Sprintf("/tickets/%d/reply", id), payload)
+	if e == nil && code == http.StatusConflict && guarded {
+		return &PostedReply{Superseded: true}
+	}
 	if e != nil || (code != 200 && code != 201) {
 		return nil
 	}
@@ -214,8 +249,14 @@ func (c *Client) postReply(ctx context.Context, id int64, payload any) *PostedRe
 	return posted
 }
 func (c *Client) Reply(ctx context.Context, id int64, text string) *PostedReply {
-	return c.postReply(ctx, id, map[string]any{"message_text": truncate(text, MaxReplyLength)})
+	return c.postReply(ctx, id, map[string]any{"message_text": truncate(text, MaxReplyLength)}, false)
 }
+func (c *Client) ReplyTo(ctx context.Context, id, expectedMessageID int64, text string) *PostedReply {
+	return c.postReply(ctx, id, map[string]any{
+		"message_text": truncate(text, MaxReplyLength), "expected_message_id": expectedMessageID,
+	}, true)
+}
+
 func (c *Client) ReplyPhoto(ctx context.Context, id int64, text, b64, mime string) *PostedReply {
 	ctx = diagnostics.WithRequest(diagnostics.WithOperation(ctx, "bedolaga", "upload_photo"), diagnostics.NewID())
 	diagnostics.Payload(ctx, "Bedolaga photo upload metadata", map[string]any{"ticket_id": id, "mime_type": mime, "encoded_size": len(b64)})
@@ -276,7 +317,7 @@ func (c *Client) ReplyPhoto(ctx context.Context, id int64, text, b64, mime strin
 	if caption == "" {
 		value = nil
 	}
-	return c.postReply(ctx, id, map[string]any{"message_text": value, "media_caption": value, "media_type": upload.Type, "media_file_id": upload.ID})
+	return c.postReply(ctx, id, map[string]any{"message_text": value, "media_caption": value, "media_type": upload.Type, "media_file_id": upload.ID}, false)
 }
 func (c *Client) Priority(ctx context.Context, id int64, priority string) bool {
 	for attempt := 0; attempt < 3; attempt++ {

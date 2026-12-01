@@ -19,6 +19,20 @@ func Truncate(s string, n int) string {
 	}
 	return s
 }
+
+// Peipivo ticket topics occupy a separate range from Telegram IDs and legacy
+// topics for email-only accounts, whose database IDs are signed integers.
+const peipivoTopicBase int64 = 1 << 32
+
+func PeipivoTopicUserID(ticketID int64) int64 { return -peipivoTopicBase - ticketID }
+
+func PeipivoTopicTicketID(userID int64) int64 {
+	if userID >= -peipivoTopicBase {
+		return 0
+	}
+	return -peipivoTopicBase - userID
+}
+
 func UserName(u *telegram.User) string {
 	if u == nil {
 		return "Unknown"
@@ -29,6 +43,9 @@ func UserName(u *telegram.User) string {
 	if name := strings.TrimSpace(u.FirstName + " " + u.LastName); name != "" {
 		return name
 	}
+	if ticket := PeipivoTopicTicketID(u.ID); ticket != 0 {
+		return fmt.Sprintf("Тикет №%d", ticket)
+	}
 	id := u.ID
 	if id < 0 {
 		id = -id
@@ -36,6 +53,16 @@ func UserName(u *telegram.User) string {
 	return fmt.Sprintf("User %d", id)
 }
 func TopicName(u *telegram.User) string {
+	if ticket := PeipivoTopicTicketID(u.ID); ticket != 0 {
+		prefix := fmt.Sprintf("Peipivo №%d", ticket)
+		if strings.TrimSpace(u.Email) != "" && strings.TrimSpace(u.Username) == "" {
+			return Truncate(prefix+" · "+u.Email, 128)
+		}
+		if strings.TrimSpace(u.Username+u.FirstName+u.LastName) == "" {
+			return prefix
+		}
+		return Truncate(prefix+" · "+UserName(u), 128)
+	}
 	id := u.ID
 	if id < 0 {
 		id = -id
@@ -100,7 +127,11 @@ func (f *Forwarder) Topic(ctx context.Context, u *telegram.User, recreate int64)
 	if u.ID < 0 {
 		stored = name
 	}
-	if f.Store.SaveTopic(ctx, domain.Topic{UserID: u.ID, TopicID: created.ID, UserName: stored, CreatedAt: time.Now().UTC()}) != nil {
+	mapping := domain.Topic{UserID: u.ID, TopicID: created.ID, UserName: stored, CreatedAt: time.Now().UTC()}
+	if ticket := PeipivoTopicTicketID(u.ID); ticket != 0 {
+		mapping.ActiveTicketID = &ticket
+	}
+	if f.Store.SaveTopic(ctx, mapping) != nil {
 		return 0
 	}
 	return created.ID
@@ -140,7 +171,10 @@ func (f *Forwarder) Forward(ctx context.Context, chat int64, ids []int64, u *tel
 	if len([]rune(response)) > 3500 {
 		response = Truncate(response, 3500) + "...\n\n" + Message("admin.response.truncated")
 	}
-	f.Sender.Send(ctx, f.Group, topic, 0, prefix+Message("admin.response.prefix")+" "+UserName(u)+":\n\n"+response)
+	sent := f.Sender.Send(ctx, f.Group, topic, 0, prefix+Message("admin.response.prefix")+" "+UserName(u)+":\n\n"+response)
+	if !sent && PeipivoTopicTicketID(u.ID) != 0 {
+		return 0
+	}
 	if picture != 0 {
 		f.copy(ctx, chat, picture, topic)
 	}

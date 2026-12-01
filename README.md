@@ -630,6 +630,12 @@ curl -X POST "$PANEL_URL/webhooks" \
   диалог.
 
 
+### Тикеты Peipivo Mini App
+
+Задайте `PEIPIVO_SUPPORT_API_URL` с путём `/internal/support` и `PEIPIVO_SUPPORT_API_KEY`, совпадающий с ключом backend. При настроенном `PEIPIVO_SUPPORT_WEBHOOK_SECRET` бот дополнительно принимает уведомления на `/peipivo/tickets/webhook`. Для публикации webhook-порта через локальный HTTPS-прокси подходит тот же Compose-оверлей, что и для Bedolaga.
+
+Для каждого тикета Peipivo бот создаёт отдельный топик в группе поддержки. Текстовый ответ оператора появляется в кабинете. Прямые диалоги Telegram и прежняя интеграция Bedolaga используют свои топики и настройки.
+
 ## Выбор модели
 
 Провайдер и модель меняются через `.env`; пересобирать образ не нужно, достаточно

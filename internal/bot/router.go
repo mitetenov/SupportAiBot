@@ -19,18 +19,19 @@ type TicketRelay interface {
 	ReplyPhoto(context.Context, int64, int64, string, string, string) bool
 }
 type Router struct {
-	Sender    *telegram.Sender
-	LLM       domain.LLM
-	Store     domain.Store
-	History   domain.History
-	Gaps      domain.Gaps
-	State     *ConversationState
-	Forwarder *Forwarder
-	Buffer    *Buffer
-	Pipeline  *Pipeline
-	Group     int64
-	Admins    map[int64]bool
-	Relay     TicketRelay
+	Sender       *telegram.Sender
+	LLM          domain.LLM
+	Store        domain.Store
+	History      domain.History
+	Gaps         domain.Gaps
+	State        *ConversationState
+	Forwarder    *Forwarder
+	Buffer       *Buffer
+	Pipeline     *Pipeline
+	Group        int64
+	Admins       map[int64]bool
+	Relay        TicketRelay
+	PeipivoRelay TicketRelay
 }
 
 func (r *Router) Handle(ctx context.Context, u telegram.Update) {
@@ -202,6 +203,16 @@ func (r *Router) operator(ctx context.Context, m telegram.Message) {
 	text := strings.TrimSpace(m.Text)
 	if query, yes := ParseAsk(text); yes && topic.UserID > 0 {
 		r.ask(ctx, topic.TopicID, topic.UserID, query)
+		return
+	}
+	if ticket := PeipivoTopicTicketID(topic.UserID); ticket != 0 {
+		key := "support.peipivo.delivery.failed"
+		if text == "" {
+			key = "support.peipivo.text.only"
+		} else if r.PeipivoRelay != nil && r.PeipivoRelay.ReplyText(ctx, ticket, topic.UserID, text) {
+			key = "support.ticket.sent"
+		}
+		r.Sender.Send(ctx, r.Group, m.ThreadID, m.ID, Message(key, ticket))
 		return
 	}
 	if topic.ActiveTicketID != nil {

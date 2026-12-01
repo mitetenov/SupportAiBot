@@ -17,6 +17,9 @@ type ProviderTarget struct {
 	Provider string
 	Model    string
 }
+
+const PeipivoWebhookPath = "/peipivo/tickets/webhook"
+
 type Settings struct {
 	TelegramAPIBaseURL                           string           `env:"TELEGRAM_API_BASE_URL" json:"-"`
 	BotLogLevel                                  string           `env:"BOT_LOG_LEVEL" json:"-"`
@@ -67,6 +70,9 @@ type Settings struct {
 	RemnawaveMCPReadonly                         bool             `env:"REMNAWAVE_MCP_READONLY" json:"-"`
 	BedolagaMCPEnabled                           bool             `env:"BEDOLAGA_MCP_ENABLED" json:"-"`
 	BedolagaMCPURL                               string           `env:"BEDOLAGA_MCP_URL" json:"-"`
+	PeipivoSupportAPIURL                         string           `env:"PEIPIVO_SUPPORT_API_URL" json:"-"`
+	PeipivoSupportAPIKey                         string           `env:"PEIPIVO_SUPPORT_API_KEY" json:"-"`
+	PeipivoSupportWebhookSecret                  string           `env:"PEIPIVO_SUPPORT_WEBHOOK_SECRET" json:"-"`
 	BedolagaEnabled                              bool             `env:"BEDOLAGA_ENABLED" json:"-"`
 	BedolagaAPIURL                               string           `env:"BEDOLAGA_API_URL" json:"-"`
 	BedolagaAPIKey                               string           `env:"BEDOLAGA_API_KEY" json:"-"`
@@ -354,6 +360,19 @@ func (s Settings) Validate() error {
 	}
 	if s.BedolagaMCPEnabled && strings.TrimSpace(s.BedolagaMCPURL) == "" {
 		return fmt.Errorf("BEDOLAGA_MCP_URL required")
+	}
+	if s.PeipivoSupportAPIURL != "" || s.PeipivoSupportAPIKey != "" || s.PeipivoSupportWebhookSecret != "" {
+		endpoint, err := url.Parse(s.PeipivoSupportAPIURL)
+		if err != nil || endpoint.Hostname() == "" || endpoint.User != nil || endpoint.RawQuery != "" || endpoint.Fragment != "" ||
+			(endpoint.Scheme != "https" && endpoint.Scheme != "http") || strings.TrimRight(endpoint.Path, "/") != "/internal/support" || len(s.PeipivoSupportAPIKey) < 32 {
+			return fmt.Errorf("Peipivo support requires an HTTP(S) URL ending in /internal/support and an API key of at least 32 characters")
+		}
+		if secret := s.PeipivoSupportWebhookSecret; secret != "" && (len(secret) < 32 || secret == s.PeipivoSupportAPIKey || secret == s.BedolagaWebhookSecret || (s.BedolagaEnabled && s.BedolagaWebhookPath == PeipivoWebhookPath)) {
+			return fmt.Errorf("Peipivo support webhook requires a separate secret of at least 32 characters and an unused path")
+		}
+		if s.BedolagaPollIntervalSeconds < 1 || s.BedolagaMaxConcurrentTickets < 1 {
+			return fmt.Errorf("invalid ticket poll interval or concurrency")
+		}
 	}
 	if s.BedolagaEnabled {
 		if s.BedolagaAPIURL == "" || s.BedolagaAPIKey == "" || s.BedolagaWebhookSecret == "" {
