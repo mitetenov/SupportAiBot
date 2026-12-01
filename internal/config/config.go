@@ -365,10 +365,10 @@ func (s Settings) Validate() error {
 		endpoint, err := url.Parse(s.PeipivoSupportAPIURL)
 		if err != nil || endpoint.Hostname() == "" || endpoint.User != nil || endpoint.RawQuery != "" || endpoint.Fragment != "" ||
 			(endpoint.Scheme != "https" && endpoint.Scheme != "http") || strings.TrimRight(endpoint.Path, "/") != "/internal/support" || len(s.PeipivoSupportAPIKey) < 32 {
-			return fmt.Errorf("Peipivo support requires an HTTP(S) URL ending in /internal/support and an API key of at least 32 characters")
+			return fmt.Errorf("support API for Peipivo requires an HTTP(S) URL ending in /internal/support and an API key of at least 32 characters")
 		}
 		if secret := s.PeipivoSupportWebhookSecret; secret != "" && (len(secret) < 32 || secret == s.PeipivoSupportAPIKey || secret == s.BedolagaWebhookSecret || (s.BedolagaEnabled && s.BedolagaWebhookPath == PeipivoWebhookPath)) {
-			return fmt.Errorf("Peipivo support webhook requires a separate secret of at least 32 characters and an unused path")
+			return fmt.Errorf("support webhook for Peipivo requires a separate secret of at least 32 characters and an unused path")
 		}
 		if s.BedolagaPollIntervalSeconds < 1 || s.BedolagaMaxConcurrentTickets < 1 {
 			return fmt.Errorf("invalid ticket poll interval or concurrency")
