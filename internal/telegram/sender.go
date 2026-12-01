@@ -33,10 +33,11 @@ type Sender struct {
 func NewSender(api API) *Sender {
 	return &Sender{API: api, HTTP: &http.Client{}, fileIDs: map[string]string{}}
 }
-func (s *Sender) Send(ctx context.Context, chat, thread, reply int64, text string) {
+func (s *Sender) Send(ctx context.Context, chat, thread, reply int64, text string) bool {
 	if strings.TrimSpace(text) == "" {
-		return
+		return false
 	}
+	sent := true
 	for i, chunk := range SplitHTML(MarkdownHTML(text), 4096) {
 		m := map[string]any{"chat_id": chat, "text": chunk, "parse_mode": "HTML"}
 		if thread != 0 {
@@ -53,8 +54,10 @@ func (s *Sender) Send(ctx context.Context, chat, thread, reply int64, text strin
 		}
 		if err != nil {
 			diagnostics.Error(ctx, "Telegram message sending failed", err)
+			sent = false
 		}
 	}
+	return sent
 }
 func parseError(err error) bool {
 	v := strings.ToLower(err.Error())

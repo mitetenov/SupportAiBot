@@ -17,6 +17,7 @@ type TicketAPI interface {
 	GetTicket(context.Context, int64) *Ticket
 	List(context.Context, int) []int64
 	Reply(context.Context, int64, string) *PostedReply
+	ReplyTo(context.Context, int64, int64, string) *PostedReply
 	ReplyPhoto(context.Context, int64, string, string, string) *PostedReply
 	Priority(context.Context, int64, string) bool
 	Resolve(context.Context, int64) Lookup
@@ -28,6 +29,7 @@ type ticketBackoff struct {
 	At       time.Time
 }
 type Answerer struct {
+	Peipivo       bool
 	Client        TicketAPI
 	LLM           domain.LLM
 	Store         domain.Store
@@ -173,6 +175,27 @@ func Unanswered(t Ticket, p domain.TicketProgress) *TicketMessage {
 	}
 	return m
 }
+func (t Ticket) operatorID(user int64) int64 {
+	if t.Source == "peipivo" {
+		return bot.PeipivoTopicUserID(t.ID)
+	}
+	return user
+}
+
+func (t Ticket) stateID() int64 {
+	if t.Source == "peipivo" {
+		return -t.ID
+	}
+	return t.ID
+}
+
+func (a *Answerer) postAnswer(ctx context.Context, t Ticket, message int64, text string) *PostedReply {
+	if t.Source == "peipivo" {
+		return a.Client.ReplyTo(ctx, t.ID, message, text)
+	}
+	return a.Client.Reply(ctx, t.ID, text)
+}
+
 func (a *Answerer) operatorActive(ctx context.Context, t Ticket, p domain.TicketProgress, last *TicketMessage, user int64) (bool, error) {
 	now := a.Now()
 	// When an accepted bot reply has no ID, its entry may look like a human reply.
@@ -188,7 +211,7 @@ func (a *Answerer) operatorActive(ctx context.Context, t Ticket, p domain.Ticket
 			if at.IsZero() {
 				at = now.UTC()
 			}
-			if e := a.Store.RecordHumanReply(ctx, t.ID, latest.ID, at); e != nil {
+			if e := a.Store.RecordHumanReply(ctx, t.stateID(), latest.ID, at); e != nil {
 				return false, e
 			}
 			if now.Sub(at) < a.State.Suppression {
@@ -207,21 +230,29 @@ func (a *Answerer) operatorActive(ctx context.Context, t Ticket, p domain.Ticket
 	return p.LastHumanReplyAt != nil && !arrived.IsZero() && !arrived.Before(*p.LastHumanReplyAt) && p.HumanRecentlyActive(arrived, a.State.Suppression), nil
 }
 func (a *Answerer) handOffToOperator(ctx context.Context, t Ticket, p domain.TicketProgress, last *TicketMessage, u *telegram.User) (bool, error) {
-	active, e := a.operatorActive(ctx, t, p, last, u.ID)
+	active, e := a.operatorActive(ctx, t, p, last, t.operatorID(u.ID))
 	if e != nil || !active {
 		return false, e
 	}
-	if e = a.Store.RecordSuppressedMessage(ctx, t.ID, last.ID); e != nil {
+	if t.Source == "peipivo" && !a.mirror(ctx, t, u, bot.Message("bedolaga.suppressed", t.ID, t.Title, t.Question(last)), true) {
+		return true, nil
+	}
+	if e = a.Store.RecordSuppressedMessage(ctx, t.stateID(), last.ID); e != nil {
 		return false, e
 	}
 	a.clear(t.ID)
-	a.mirror(ctx, t, u, bot.Message("bedolaga.suppressed", t.ID, t.Title, t.Question(last)), true)
+	if t.Source != "peipivo" {
+		a.mirror(ctx, t, u, bot.Message("bedolaga.suppressed", t.ID, t.Title, t.Question(last)), true)
+	}
 	return true, nil
 }
-func (a *Answerer) mirror(ctx context.Context, t Ticket, u *telegram.User, text string, escalate bool) {
-	if a.Forwarder != nil {
-		a.Forwarder.Forward(ctx, u.ID, nil, u, text, escalate, 0, &t.ID)
+func (a *Answerer) mirror(ctx context.Context, t Ticket, u *telegram.User, text string, escalate bool) bool {
+	if a.Forwarder == nil {
+		return false
 	}
+	name := *u
+	name.ID = t.operatorID(u.ID)
+	return a.Forwarder.Forward(ctx, u.ID, nil, &name, text, escalate, 0, &t.ID) != 0
 }
 func (a *Answerer) pendingMedia(ctx context.Context, t Ticket, u *telegram.User, p domain.TicketProgress) (map[int64]*telegram.Media, error) {
 	items := []TicketMessage{}
@@ -233,7 +264,7 @@ func (a *Answerer) pendingMedia(ctx context.Context, t Ticket, u *telegram.User,
 	sort.Slice(items, func(i, j int) bool { return items[i].ID < items[j].ID })
 	out := map[int64]*telegram.Media{}
 	if len(items) > 0 {
-		if e := a.Store.RecordPendingMedia(ctx, t.ID, items[len(items)-1].ID); e != nil {
+		if e := a.Store.RecordPendingMedia(ctx, t.stateID(), items[len(items)-1].ID); e != nil {
 			return nil, e
 		}
 	}
@@ -243,7 +274,7 @@ func (a *Answerer) pendingMedia(ctx context.Context, t Ticket, u *telegram.User,
 		if a.Forwarder == nil || a.Forwarder.ForwardMedia(ctx, u, t.ID, media) == 0 {
 			break
 		}
-		if e := a.Store.RecordMirroredMedia(ctx, t.ID, m.ID); e != nil {
+		if e := a.Store.RecordMirroredMedia(ctx, t.stateID(), m.ID); e != nil {
 			return nil, e
 		}
 	}
@@ -263,7 +294,7 @@ func (a *Answerer) replyStillCurrent(ctx context.Context, id, messageID int64, u
 	if fresh == nil {
 		return false, nil
 	}
-	p, e := a.Store.TicketProgress(ctx, id)
+	p, e := a.Store.TicketProgress(ctx, fresh.stateID())
 	if e != nil {
 		return false, e
 	}
@@ -288,7 +319,7 @@ func (a *Answerer) answer(ctx context.Context, id int64) error {
 		return nil
 	}
 	t := *ticket
-	p, e := a.Store.TicketProgress(ctx, id)
+	p, e := a.Store.TicketProgress(ctx, t.stateID())
 	if e != nil {
 		return e
 	}
@@ -341,12 +372,16 @@ func (a *Answerer) answer(ctx context.Context, id int64) error {
 		if e != nil || !current {
 			return e
 		}
-		posted := a.Client.Reply(ctx, t.ID, bot.Message("bedolaga.nothing.to.answer"))
+		posted := a.postAnswer(ctx, t, last.ID, bot.Message("bedolaga.nothing.to.answer"))
 		if posted == nil {
 			a.replyFailed(ctx, t.ID, u.ID)
 			return nil
 		}
-		if e = a.Store.RecordTicketReply(ctx, t.ID, posted.MessageID, &last.ID); e != nil {
+		if posted.Superseded {
+			a.reconcile(ctx, t.ID, last.ID)
+			return nil
+		}
+		if e = a.Store.RecordTicketReply(ctx, t.stateID(), posted.MessageID, &last.ID); e != nil {
 			return e
 		}
 		a.clear(t.ID)
@@ -365,6 +400,11 @@ func (a *Answerer) answer(ctx context.Context, id int64) error {
 		reply, e = a.LLM.Chat(ctx, question, u.ID)
 	}
 	if e != nil {
+		if t.Source == "peipivo" && ctx.Err() == nil && a.mirror(ctx, t, &u, bot.Message("support.peipivo.pending", t.ID, t.Title, question), true) {
+			if recordErr := a.Store.RecordSuppressedMessage(ctx, t.stateID(), last.ID); recordErr != nil {
+				return recordErr
+			}
+		}
 		return e
 	}
 	answer := bot.StripMarker(reply.Text)
@@ -381,12 +421,16 @@ func (a *Answerer) answer(ctx context.Context, id int64) error {
 	if e != nil || !current {
 		return e
 	}
-	posted := a.Client.Reply(ctx, t.ID, answer+note)
+	posted := a.postAnswer(ctx, t, last.ID, answer+note)
 	if posted == nil {
 		a.replyFailed(ctx, t.ID, u.ID)
 		return nil
 	}
-	if e = a.Store.RecordTicketReply(ctx, t.ID, posted.MessageID, &last.ID); e != nil {
+	if posted.Superseded {
+		a.reconcile(ctx, t.ID, last.ID)
+		return nil
+	}
+	if e = a.Store.RecordTicketReply(ctx, t.stateID(), posted.MessageID, &last.ID); e != nil {
 		return e
 	}
 	a.clear(t.ID)
@@ -403,9 +447,11 @@ func (a *Answerer) answer(ctx context.Context, id int64) error {
 }
 func (a *Answerer) Sweep(ctx context.Context, limit int) {
 	ids := a.Client.List(ctx, limit)
-	pending, e := a.Store.PendingMediaTicketIDs(ctx, limit)
-	if e == nil {
-		ids = append(ids, pending...)
+	if !a.Peipivo {
+		pending, e := a.Store.PendingMediaTicketIDs(ctx, limit)
+		if e == nil {
+			ids = append(ids, pending...)
+		}
 	}
 	seen := map[int64]bool{}
 	for _, id := range ids {
@@ -417,9 +463,10 @@ func (a *Answerer) Sweep(ctx context.Context, limit int) {
 }
 
 type Relay struct {
-	Client TicketAPI
-	Store  domain.Store
-	State  *bot.ConversationState
+	Peipivo bool
+	Client  TicketAPI
+	Store   domain.Store
+	State   *bot.ConversationState
 }
 
 func (r *Relay) record(ctx context.Context, ticket, user int64, posted *PostedReply) bool {
@@ -427,6 +474,9 @@ func (r *Relay) record(ctx context.Context, ticket, user int64, posted *PostedRe
 		return false
 	}
 	if posted.MessageID != nil {
+		if r.Peipivo {
+			ticket = -ticket
+		}
 		if e := r.Store.RecordHumanReply(ctx, ticket, *posted.MessageID, time.Now().UTC()); e != nil {
 			diagnostics.Error(ctx, "Accepted operator reply state recording failed", e)
 		}

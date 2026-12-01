@@ -361,3 +361,44 @@ func TestBedolagaDiagnosticsRespectLevelAndSecrets(t *testing.T) {
 		})
 	}
 }
+
+func TestPeipivoAutoReplyTargetsLatestMessage(t *testing.T) {
+	type reply struct {
+		Text     string `json:"message_text"`
+		Expected int64  `json:"expected_message_id"`
+	}
+	posted := make(chan reply, 1)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/tickets/7":
+			_ = json.NewEncoder(w).Encode(Ticket{ID: 7, UserID: 12, Source: "peipivo", Status: "open", Messages: []TicketMessage{{ID: 10, Text: "question"}}})
+		case "/users/12":
+			io.WriteString(w, `{"telegram_id":5000000042}`)
+		case "/tickets/7/reply":
+			var input reply
+			if err := json.NewDecoder(r.Body).Decode(&input); err != nil {
+				t.Error(err)
+			}
+			posted <- input
+			w.WriteHeader(http.StatusConflict)
+		default:
+			w.WriteHeader(http.StatusNotFound)
+		}
+	}))
+	defer server.Close()
+	client := NewClient(server.URL, "fixture", server.Client())
+	store := &ticketProgressStore{}
+	answerer := newTicketAnswerer(client, store, &ticketModel{}, time.Now())
+	answerer.Handle(t.Context(), 7)
+	select {
+	case input := <-posted:
+		if input.Expected != 10 || input.Text != "bot reply" {
+			t.Fatalf("auto reply did not target the latest user message: %+v", input)
+		}
+	default:
+		t.Fatal("auto reply was not attempted")
+	}
+	if store.progress.LastAnsweredMessageID != 0 || answerer.backingOff(7) {
+		t.Fatal("superseded auto reply was recorded as sent or failed")
+	}
+}
