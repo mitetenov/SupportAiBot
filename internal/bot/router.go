@@ -16,22 +16,20 @@ import (
 
 type TicketRelay interface {
 	ReplyText(context.Context, int64, int64, string) bool
-	ReplyPhoto(context.Context, int64, int64, string, string, string) bool
 }
 type Router struct {
-	Sender       *telegram.Sender
-	LLM          domain.LLM
-	Store        domain.Store
-	History      domain.History
-	Gaps         domain.Gaps
-	State        *ConversationState
-	Forwarder    *Forwarder
-	Buffer       *Buffer
-	Pipeline     *Pipeline
-	Group        int64
-	Admins       map[int64]bool
-	Relay        TicketRelay
-	PeipivoRelay TicketRelay
+	Sender    *telegram.Sender
+	LLM       domain.LLM
+	Store     domain.Store
+	History   domain.History
+	Gaps      domain.Gaps
+	State     *ConversationState
+	Forwarder *Forwarder
+	Buffer    *Buffer
+	Pipeline  *Pipeline
+	Group     int64
+	Admins    map[int64]bool
+	Tickets   TicketRelay
 }
 
 func (r *Router) Handle(ctx context.Context, u telegram.Update) {
@@ -57,7 +55,6 @@ func (r *Router) Handle(ctx context.Context, u telegram.Update) {
 		return
 	}
 	observeError(ctx, "Telegram user profile recording failed", r.Store.UpsertUser(ctx, domain.User{TelegramID: m.From.ID, Username: m.From.Username, FirstName: m.From.FirstName, LastName: m.From.LastName}))
-	observeError(ctx, "Telegram active ticket clear failed", r.Store.SetActiveTicket(ctx, m.From.ID, nil))
 	text := strings.TrimSpace(m.Text)
 	if strings.HasPrefix(text, "/") {
 		r.command(ctx, m, text)
@@ -107,7 +104,7 @@ func (r *Router) Handle(ctx context.Context, u telegram.Update) {
 }
 func (r *Router) mediaUnsupported(ctx context.Context, m telegram.Message, key string) {
 	r.Sender.Send(ctx, m.Chat.ID, 0, 0, Message(key))
-	r.Forwarder.Forward(ctx, m.Chat.ID, []int64{m.ID}, m.From, Message("support.media.received"), false, 0, nil)
+	r.Forwarder.Forward(ctx, m.Chat.ID, []int64{m.ID}, m.From, Message("support.media.received"), false, 0)
 }
 func (r *Router) downloadPhoto(ctx context.Context, photos []telegram.File) (string, string, string) {
 	if len(photos) == 0 || photos[len(photos)-1].ID == "" {
@@ -209,36 +206,14 @@ func (r *Router) operator(ctx context.Context, m telegram.Message) {
 		key := "support.peipivo.delivery.failed"
 		if text == "" {
 			key = "support.peipivo.text.only"
-		} else if r.PeipivoRelay != nil && r.PeipivoRelay.ReplyText(ctx, ticket, topic.UserID, text) {
+		} else if r.Tickets != nil && r.Tickets.ReplyText(ctx, ticket, topic.UserID, text) {
 			key = "support.ticket.sent"
 		}
 		r.Sender.Send(ctx, r.Group, m.ThreadID, m.ID, Message(key, ticket))
 		return
 	}
-	if topic.ActiveTicketID != nil {
-		sent := false
-		unsupported := false
-		if r.Relay != nil && text != "" {
-			sent = r.Relay.ReplyText(ctx, *topic.ActiveTicketID, topic.UserID, text)
-		} else if r.Relay != nil && len(m.Photo) > 0 {
-			data, mime, key := r.downloadPhoto(ctx, m.Photo)
-			if key == "" {
-				sent = r.Relay.ReplyPhoto(ctx, *topic.ActiveTicketID, topic.UserID, data, mime, strings.TrimSpace(m.Caption))
-			}
-		} else if r.Relay != nil {
-			unsupported = true
-		}
-		key := "support.ticket.delivery.failed"
-		if sent {
-			key = "support.ticket.sent"
-		} else if unsupported {
-			key = "support.ticket.photo.only"
-		}
-		r.Sender.Send(ctx, r.Group, m.ThreadID, m.ID, Message(key, *topic.ActiveTicketID))
-		return
-	}
 	if topic.UserID < 0 {
-		r.Sender.Send(ctx, r.Group, m.ThreadID, m.ID, Message("support.cabinet_only.no_delivery"))
+		r.Sender.Send(ctx, r.Group, m.ThreadID, m.ID, Message("support.no_delivery"))
 		return
 	}
 	if text == "" {
@@ -300,7 +275,7 @@ func (r *Router) command(ctx context.Context, m telegram.Message, text string) {
 			_ = r.Gaps.EvaluateOperatorRequest(ctx, q.Text, m.From.ID, q.FAQ)
 		}
 		r.Sender.Send(ctx, m.Chat.ID, 0, 0, Message("bot.operator.transfer"))
-		r.Forwarder.Forward(ctx, m.Chat.ID, []int64{m.ID}, m.From, Message("support.operator.request"), true, 0, nil)
+		r.Forwarder.Forward(ctx, m.Chat.ID, []int64{m.ID}, m.From, Message("support.operator.request"), true, 0)
 		return
 	}
 	if r.Admins[m.From.ID] && (strings.HasPrefix(text, "/stats") || strings.HasPrefix(text, "/gaps")) {

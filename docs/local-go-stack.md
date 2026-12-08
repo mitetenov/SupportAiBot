@@ -6,7 +6,7 @@ The `supportbot-local-go` Compose project was started locally on 2026-10-20 and 
 | --- | --- | --- |
 | support-bot | `supportbot-go:optimized` | http://127.0.0.1:8080/health |
 | mcp-remnawave | `supportbot-local/remnawave-mcp:go` | http://127.0.0.1:13100/health |
-| bedolaga-mcp | `supportbot-local/bedolaga-mcp:go` | http://127.0.0.1:13101/health |
+| peipivo-mcp | `supportbot-local/peipivo-mcp:go` | http://127.0.0.1:13101/health |
 | pgvector | `pgvector/pgvector:pg17` | Internal Docker network only |
 
 The bot uses the existing test bot [@peipivoaitestbot](https://t.me/peipivoaitestbot). Its Telegram webhook is absent; polling is running with no observed409 conflicts. No artificial Telegram messages or paid conversational LLM test requests were sent. Normal startup registered bot commands and used the configured embedding provider to persist55 FAQ rows with55 vectors. Bedolaga's webhook/ticket poller remains disabled by the existing configuration; its MCP is enabled.
@@ -25,9 +25,9 @@ curl --fail http://127.0.0.1:13101/health
 
 `stop` stops the services and preserves their data. `up -d` starts them again. The persistent database volume is `supportbot-local-go_pgvector-data`; do not remove this volume to retain local history and FAQ vectors.
 
-The launcher locates the primary checkout through Git and reads its existing `.env` directly. It defaults the sibling source directories to `mcp-remnawave` and `bedolaga-mcp` beside the primary checkout. Override `SUPPORTBOT_ENV_FILE`, `REMNAWAVE_MCP_SOURCE` or `BEDOLAGA_MCP_SOURCE` if those paths change. Secrets are neither copied into Git nor embedded into the images.
+The launcher locates the primary checkout through Git and reads its existing `.env` directly. It defaults the sibling source directories to `mcp-remnawave` and `peipivo-mcp` beside the primary checkout. Override `SUPPORTBOT_ENV_FILE`, `REMNAWAVE_MCP_SOURCE` or `PEIPIVO_MCP_SOURCE` if those paths change. Secrets are neither copied into Git nor embedded into the images.
 
-The local Compose file overrides the bot's MCP URLs to the local service DNS names `http://mcp-remnawave:3100/` and `http://bedolaga-mcp:3100/`, and database host to `pgvector`. Ports bind only to loopback. INFO logging overrides the source `.env` TRACE setting for this local session. The bot runs with a read-only root filesystem. Existing provider credentials and backend URLs remain configured; those external backend services are not hosted by this Compose project.
+The local Compose file overrides the bot's MCP URLs to the local service DNS names `http://mcp-remnawave:3100/` and `http://peipivo-mcp:3100/`, and database host to `pgvector`. Ports bind only to loopback. INFO logging overrides the source `.env` TRACE setting for this local session. The bot runs with a read-only root filesystem. Existing provider credentials and backend URLs remain configured; those external backend services are not hosted by this Compose project.
 
 ## Verification
 

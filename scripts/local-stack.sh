@@ -5,7 +5,7 @@ common_git_dir=$(git -C "$root" rev-parse --path-format=absolute --git-common-di
 primary=$(dirname "$common_git_dir")
 export SUPPORTBOT_ENV_FILE="${SUPPORTBOT_ENV_FILE:-$primary/.env}"
 export REMNAWAVE_MCP_SOURCE="${REMNAWAVE_MCP_SOURCE:-$(dirname "$primary")/mcp-remnawave}"
-export BEDOLAGA_MCP_SOURCE="${BEDOLAGA_MCP_SOURCE:-$(dirname "$primary")/bedolaga-mcp}"
+export PEIPIVO_MCP_SOURCE="${PEIPIVO_MCP_SOURCE:-$(dirname "$primary")/peipivo-mcp}"
 if [[ ! -f "$SUPPORTBOT_ENV_FILE" ]]; then
   printf 'Missing local env file; set SUPPORTBOT_ENV_FILE.\n' >&2
   exit 1

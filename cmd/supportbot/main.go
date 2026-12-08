@@ -13,7 +13,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
-	"supportbot/internal/bedolaga"
+	"supportbot/internal/peipivo"
 	"supportbot/internal/bot"
 	"supportbot/internal/config"
 	"supportbot/internal/diagnostics"
@@ -111,8 +111,8 @@ func run(ctx context.Context, s config.Settings, options runOptions) error {
 	notifier := &bot.Notifier{API: api, Group: s.TelegramSupportGroupChatID}
 	notify := func(c context.Context, label string, e error) { notifier.Notify(c, label, 0, e) }
 	clients := []*mcp.HTTPClient{mcp.NewHTTPClient("remnawave", s.RemnawaveMCPURL, httpClient, notify)}
-	if s.BedolagaMCPEnabled {
-		clients = append(clients, mcp.NewHTTPClient("bedolaga", s.BedolagaMCPURL, httpClient, notify))
+	if s.PeipivoMCPEnabled {
+		clients = append(clients, mcp.NewHTTPClient("peipivo", s.PeipivoMCPURL, httpClient, notify))
 	}
 	defer func() {
 		for _, client := range clients {
@@ -153,27 +153,18 @@ func run(ctx context.Context, s config.Settings, options runOptions) error {
 	defer cancelWork()
 	buffer := bot.NewBuffer(work, time.Duration(s.TelegramBufferWindowMS)*time.Millisecond, s.TelegramBufferMaxMessages, pipeline.Handle)
 	router := &bot.Router{Sender: sender, LLM: model, Store: store, History: history, Gaps: gaps, State: state, Forwarder: forward, Buffer: buffer, Pipeline: pipeline, Group: s.TelegramSupportGroupChatID, Admins: s.TelegramSupportAdminTelegramIDs}
-	var answerers []*bedolaga.Answerer
+	var answerer *peipivo.Answerer
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /health", healthHandler)
 	mux.HandleFunc("GET /actuator/health", healthHandler)
-	if s.BedolagaEnabled {
-		panel := bedolaga.NewClient(s.BedolagaAPIURL, s.BedolagaAPIKey, httpClient)
-		answerer := bedolaga.NewAnswerer(work, panel, model, store, rate, notifier, forward, gaps, state, s.BedolagaMaxConcurrentTickets)
-		answerers = append(answerers, answerer)
-		router.Relay = &bedolaga.Relay{Client: panel, Store: store, State: state}
-		mux.HandleFunc(s.BedolagaWebhookPath, bedolaga.Webhook(answerer, s.BedolagaWebhookSecret))
-	}
 	if s.PeipivoSupportAPIURL != "" {
 		panelHTTP := *httpClient
 		panelHTTP.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
-		panel := bedolaga.NewClient(s.PeipivoSupportAPIURL, s.PeipivoSupportAPIKey, &panelHTTP)
-		answerer := bedolaga.NewAnswerer(work, panel, model, store, rate, notifier, forward, gaps, state, s.BedolagaMaxConcurrentTickets)
-		answerer.Peipivo = true
-		answerers = append(answerers, answerer)
-		router.PeipivoRelay = &bedolaga.Relay{Peipivo: true, Client: panel, Store: store, State: state}
+		tickets := peipivo.NewClient(s.PeipivoSupportAPIURL, s.PeipivoSupportAPIKey, &panelHTTP)
+		answerer = peipivo.NewAnswerer(work, tickets, model, store, rate, notifier, forward, gaps, state, s.PeipivoSupportMaxConcurrentTickets)
+		router.Tickets = &peipivo.Relay{Client: tickets, Store: store, State: state}
 		if s.PeipivoSupportWebhookSecret != "" {
-			mux.HandleFunc(config.PeipivoWebhookPath, bedolaga.Webhook(answerer, s.PeipivoSupportWebhookSecret))
+			mux.HandleFunc(config.PeipivoWebhookPath, peipivo.Webhook(answerer, s.PeipivoSupportWebhookSecret))
 		}
 	}
 	if e = faq.Initialize(ctx, "faq/faq.json"); e != nil {
@@ -188,12 +179,8 @@ func run(ctx context.Context, s config.Settings, options runOptions) error {
 	}
 	defer func() { cancelRetry(); retries.Wait() }()
 	jobs := []bot.MaintenanceJob{{Name: "chat-history-eviction", Interval: time.Hour, Run: history.EvictStaleEntries}, {Name: "rate-limiter-eviction", Interval: 10 * time.Minute, Run: func(context.Context) error { rate.Evict(); return nil }}, {Name: "conversation-state-eviction", Interval: 15 * time.Minute, Run: func(context.Context) error { state.Evict(); return nil }}}
-	for _, answerer := range answerers {
-		name := "bedolaga-ticket-sweep"
-		if answerer.Peipivo {
-			name = "peipivo-ticket-sweep"
-		}
-		jobs = append(jobs, bot.MaintenanceJob{Name: name, Interval: time.Duration(s.BedolagaPollIntervalSeconds) * time.Second, Run: func(c context.Context) error { answerer.Sweep(c, 50); return nil }})
+	if answerer != nil {
+		jobs = append(jobs, bot.MaintenanceJob{Name: "peipivo-ticket-sweep", Interval: time.Duration(s.PeipivoSupportPollIntervalSeconds) * time.Second, Run: func(c context.Context) error { answerer.Sweep(c, 50); return nil }})
 	}
 	maintenance := bot.StartMaintenance(work, jobs)
 	address := options.ListenAddress
@@ -251,7 +238,7 @@ func run(ctx context.Context, s config.Settings, options runOptions) error {
 	buffer.Drain(drainCtx)
 	drainCancel()
 	buffer.Shutdown()
-	for _, answerer := range answerers {
+	if answerer != nil {
 		ticketCtx, ticketCancel := context.WithTimeout(context.Background(), 3*time.Second)
 		answerer.Drain(ticketCtx)
 		ticketCancel()

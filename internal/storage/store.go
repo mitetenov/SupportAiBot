@@ -30,7 +30,7 @@ func (s *Store) Close() { s.Pool.Close() }
 
 const tables = `
 CREATE TABLE IF NOT EXISTS user_names(telegram_id BIGINT PRIMARY KEY,username VARCHAR(255),first_name VARCHAR(255),last_name VARCHAR(255),updated_at TIMESTAMPTZ NOT NULL DEFAULT now());
-CREATE TABLE IF NOT EXISTS topic_mappings(user_id BIGINT PRIMARY KEY,topic_id INTEGER NOT NULL,user_name VARCHAR(255),active_ticket_id BIGINT,created_at TIMESTAMPTZ NOT NULL DEFAULT now());
+CREATE TABLE IF NOT EXISTS topic_mappings(user_id BIGINT PRIMARY KEY,topic_id INTEGER NOT NULL,user_name VARCHAR(255),created_at TIMESTAMPTZ NOT NULL DEFAULT now());
 CREATE TABLE IF NOT EXISTS message_mappings(id BIGSERIAL PRIMARY KEY,topic_message_id INTEGER NOT NULL,topic_id INTEGER NOT NULL,user_chat_id BIGINT NOT NULL,user_message_id INTEGER NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT now());
 CREATE INDEX IF NOT EXISTS ix_message_mappings_topic_message_id ON message_mappings(topic_message_id);
 CREATE INDEX IF NOT EXISTS idx_message_mappings_user_message ON message_mappings(user_chat_id,user_message_id);
@@ -43,7 +43,21 @@ CREATE INDEX IF NOT EXISTS ix_llm_token_usage_telegram_id ON llm_token_usage(tel
 CREATE TABLE IF NOT EXISTS knowledge_gaps(id BIGSERIAL PRIMARY KEY,user_query VARCHAR(2000) NOT NULL,embedding vector,best_faq_question VARCHAR(2000),max_similarity DOUBLE PRECISION,faq_count INTEGER DEFAULT 0,trigger_reason VARCHAR(20),bot_response VARCHAR(500),gap_count INTEGER NOT NULL DEFAULT 1,first_seen TIMESTAMPTZ NOT NULL DEFAULT now(),last_seen TIMESTAMPTZ NOT NULL DEFAULT now(),telegram_id BIGINT);
 CREATE TABLE IF NOT EXISTS faq(id VARCHAR(36) PRIMARY KEY,question VARCHAR(2000) NOT NULL,answer TEXT NOT NULL,embedding vector,keywords VARCHAR(2000),image VARCHAR(255));
 CREATE TABLE IF NOT EXISTS faq_metadata(key VARCHAR(50) PRIMARY KEY,val VARCHAR(256) NOT NULL);
-CREATE TABLE IF NOT EXISTS bedolaga_ticket_state(ticket_id BIGINT PRIMARY KEY,last_answered_message_id BIGINT NOT NULL,last_bot_reply_message_id BIGINT NOT NULL DEFAULT 0,last_human_reply_message_id BIGINT NOT NULL DEFAULT 0,last_suppressed_message_id BIGINT NOT NULL DEFAULT 0,last_mirrored_media_message_id BIGINT NOT NULL DEFAULT 0,pending_media_message_id BIGINT NOT NULL DEFAULT 0,last_human_reply_at TIMESTAMPTZ,updated_at TIMESTAMPTZ NOT NULL DEFAULT now());`
+CREATE TABLE IF NOT EXISTS ticket_state(ticket_id BIGINT PRIMARY KEY,last_answered_message_id BIGINT NOT NULL,last_bot_reply_message_id BIGINT NOT NULL DEFAULT 0,last_human_reply_message_id BIGINT NOT NULL DEFAULT 0,last_suppressed_message_id BIGINT NOT NULL DEFAULT 0,last_human_reply_at TIMESTAMPTZ,updated_at TIMESTAMPTZ NOT NULL DEFAULT now());`
+
+// legacyTicketState moves Peipivo ticket progress out of the former Bedolaga
+// table once. Peipivo rows were keyed by negated ticket IDs to keep them apart
+// from Bedolaga tickets; Bedolaga rows are dropped with that integration.
+const legacyTicketState = `DO $$ BEGIN
+IF to_regclass('bedolaga_ticket_state') IS NOT NULL AND to_regclass('ticket_state') IS NULL THEN
+	ALTER TABLE bedolaga_ticket_state RENAME TO ticket_state;
+	ALTER INDEX IF EXISTS bedolaga_ticket_state_pkey RENAME TO ticket_state_pkey;
+	DELETE FROM ticket_state WHERE ticket_id > 0;
+	UPDATE ticket_state SET ticket_id = -ticket_id;
+END IF;
+END $$;
+ALTER TABLE IF EXISTS ticket_state DROP COLUMN IF EXISTS last_mirrored_media_message_id, DROP COLUMN IF EXISTS pending_media_message_id;
+ALTER TABLE IF EXISTS topic_mappings DROP COLUMN IF EXISTS active_ticket_id;`
 const FTSExpression = "to_tsvector('russian', question || ' ' || COALESCE(keywords, '') || ' ' || answer)"
 
 // Migrate is idempotent, keeps historical UTC values, and only rebuilds vectors on dimension changes.
@@ -54,18 +68,21 @@ func (s *Store) Migrate(ctx context.Context, dimension int) error {
 	if _, e := s.Pool.Exec(ctx, "CREATE EXTENSION IF NOT EXISTS vector"); e != nil {
 		return fmt.Errorf("pgvector: %w", e)
 	}
+	if _, e := s.Pool.Exec(ctx, legacyTicketState); e != nil {
+		return e
+	}
 	if _, e := s.Pool.Exec(ctx, tables); e != nil {
 		return e
 	}
-	for _, c := range []string{"last_bot_reply_message_id", "last_human_reply_message_id", "last_suppressed_message_id", "last_mirrored_media_message_id", "pending_media_message_id"} {
-		if _, e := s.Pool.Exec(ctx, "ALTER TABLE bedolaga_ticket_state ADD COLUMN IF NOT EXISTS "+c+" BIGINT NOT NULL DEFAULT 0"); e != nil {
+	for _, c := range []string{"last_bot_reply_message_id", "last_human_reply_message_id", "last_suppressed_message_id"} {
+		if _, e := s.Pool.Exec(ctx, "ALTER TABLE ticket_state ADD COLUMN IF NOT EXISTS "+c+" BIGINT NOT NULL DEFAULT 0"); e != nil {
 			return e
 		}
 	}
-	if _, e := s.Pool.Exec(ctx, "ALTER TABLE topic_mappings ADD COLUMN IF NOT EXISTS active_ticket_id BIGINT; ALTER TABLE bedolaga_ticket_state ADD COLUMN IF NOT EXISTS last_human_reply_at TIMESTAMPTZ"); e != nil {
+	if _, e := s.Pool.Exec(ctx, "ALTER TABLE ticket_state ADD COLUMN IF NOT EXISTS last_human_reply_at TIMESTAMPTZ"); e != nil {
 		return e
 	}
-	for _, pair := range [][2]string{{"topic_mappings", "created_at"}, {"message_mappings", "created_at"}, {"chat_messages", "created_at"}, {"llm_token_usage", "created_at"}, {"user_names", "updated_at"}, {"knowledge_gaps", "first_seen"}, {"knowledge_gaps", "last_seen"}, {"bedolaga_ticket_state", "last_human_reply_at"}} {
+	for _, pair := range [][2]string{{"topic_mappings", "created_at"}, {"message_mappings", "created_at"}, {"chat_messages", "created_at"}, {"llm_token_usage", "created_at"}, {"user_names", "updated_at"}, {"knowledge_gaps", "first_seen"}, {"knowledge_gaps", "last_seen"}, {"ticket_state", "last_human_reply_at"}} {
 		var typ string
 		e := s.Pool.QueryRow(ctx, `SELECT data_type FROM information_schema.columns WHERE table_schema=current_schema() AND table_name=$1 AND column_name=$2`, pair[0], pair[1]).Scan(&typ)
 		if errors.Is(e, pgx.ErrNoRows) {
@@ -112,7 +129,7 @@ func (s *Store) UserByID(ctx context.Context, id int64) (*domain.User, error) {
 }
 func (s *Store) topic(ctx context.Context, col string, id int64) (*domain.Topic, error) {
 	t := &domain.Topic{}
-	e := s.Pool.QueryRow(ctx, "SELECT user_id,topic_id,COALESCE(user_name,''),active_ticket_id,created_at FROM topic_mappings WHERE "+col+"=$1", id).Scan(&t.UserID, &t.TopicID, &t.UserName, &t.ActiveTicketID, &t.CreatedAt)
+	e := s.Pool.QueryRow(ctx, "SELECT user_id,topic_id,COALESCE(user_name,''),created_at FROM topic_mappings WHERE "+col+"=$1", id).Scan(&t.UserID, &t.TopicID, &t.UserName, &t.CreatedAt)
 	if errors.Is(e, pgx.ErrNoRows) {
 		return nil, nil
 	}
@@ -125,15 +142,11 @@ func (s *Store) TopicByID(ctx context.Context, id int64) (*domain.Topic, error) 
 	return s.topic(ctx, "topic_id", id)
 }
 func (s *Store) SaveTopic(ctx context.Context, t domain.Topic) error {
-	_, e := s.Pool.Exec(ctx, `INSERT INTO topic_mappings(user_id,topic_id,user_name,active_ticket_id,created_at) VALUES($1,$2,NULLIF($3,''),$4,now()) ON CONFLICT(user_id) DO UPDATE SET topic_id=excluded.topic_id,user_name=excluded.user_name,active_ticket_id=excluded.active_ticket_id`, t.UserID, t.TopicID, t.UserName, t.ActiveTicketID)
+	_, e := s.Pool.Exec(ctx, `INSERT INTO topic_mappings(user_id,topic_id,user_name,created_at) VALUES($1,$2,NULLIF($3,''),now()) ON CONFLICT(user_id) DO UPDATE SET topic_id=excluded.topic_id,user_name=excluded.user_name`, t.UserID, t.TopicID, t.UserName)
 	return e
 }
 func (s *Store) DeleteTopic(ctx context.Context, user, topic int64) error {
 	_, e := s.Pool.Exec(ctx, "DELETE FROM topic_mappings WHERE user_id=$1 AND topic_id=$2", user, topic)
-	return e
-}
-func (s *Store) SetActiveTicket(ctx context.Context, user int64, id *int64) error {
-	_, e := s.Pool.Exec(ctx, "UPDATE topic_mappings SET active_ticket_id=$2 WHERE user_id=$1", user, id)
 	return e
 }
 func (s *Store) SaveMessageMapping(ctx context.Context, m domain.MessageMapping) error {
@@ -159,27 +172,11 @@ func (s *Store) MappingByUserMessage(ctx context.Context, user, msg int64) (*dom
 }
 func (s *Store) TicketProgress(ctx context.Context, id int64) (domain.TicketProgress, error) {
 	p := domain.TicketProgress{}
-	e := s.Pool.QueryRow(ctx, `SELECT last_answered_message_id,COALESCE(last_bot_reply_message_id,0),COALESCE(last_human_reply_message_id,0),last_suppressed_message_id,COALESCE(last_mirrored_media_message_id,0),COALESCE(pending_media_message_id,0),last_human_reply_at FROM bedolaga_ticket_state WHERE ticket_id=$1`, id).Scan(&p.LastAnsweredMessageID, &p.LastBotReplyMessageID, &p.LastHumanReplyMessageID, &p.LastSuppressedMessageID, &p.LastMirroredMediaMessageID, &p.PendingMediaMessageID, &p.LastHumanReplyAt)
+	e := s.Pool.QueryRow(ctx, `SELECT last_answered_message_id,COALESCE(last_bot_reply_message_id,0),COALESCE(last_human_reply_message_id,0),last_suppressed_message_id,last_human_reply_at FROM ticket_state WHERE ticket_id=$1`, id).Scan(&p.LastAnsweredMessageID, &p.LastBotReplyMessageID, &p.LastHumanReplyMessageID, &p.LastSuppressedMessageID, &p.LastHumanReplyAt)
 	if errors.Is(e, pgx.ErrNoRows) {
 		e = nil
 	}
 	return p, e
-}
-func (s *Store) PendingMediaTicketIDs(ctx context.Context, limit int) ([]int64, error) {
-	r, e := s.Pool.Query(ctx, "SELECT ticket_id FROM bedolaga_ticket_state WHERE pending_media_message_id>last_mirrored_media_message_id LIMIT $1", limit)
-	if e != nil {
-		return nil, e
-	}
-	defer r.Close()
-	out := []int64{}
-	for r.Next() {
-		var x int64
-		if e = r.Scan(&x); e != nil {
-			return nil, e
-		}
-		out = append(out, x)
-	}
-	return out, r.Err()
 }
 func (s *Store) ticketUpsert(ctx context.Context, id int64, set string, args ...any) error {
 	tx, e := s.Pool.Begin(ctx)
@@ -187,19 +184,13 @@ func (s *Store) ticketUpsert(ctx context.Context, id int64, set string, args ...
 		return e
 	}
 	defer tx.Rollback(ctx)
-	if _, e = tx.Exec(ctx, `INSERT INTO bedolaga_ticket_state(ticket_id,last_answered_message_id,updated_at) VALUES($1,0,now()) ON CONFLICT DO NOTHING`, id); e != nil {
+	if _, e = tx.Exec(ctx, `INSERT INTO ticket_state(ticket_id,last_answered_message_id,updated_at) VALUES($1,0,now()) ON CONFLICT DO NOTHING`, id); e != nil {
 		return e
 	}
-	if _, e = tx.Exec(ctx, "UPDATE bedolaga_ticket_state SET "+set+",updated_at=now() WHERE ticket_id=$1", append([]any{id}, args...)...); e != nil {
+	if _, e = tx.Exec(ctx, "UPDATE ticket_state SET "+set+",updated_at=now() WHERE ticket_id=$1", append([]any{id}, args...)...); e != nil {
 		return e
 	}
 	return tx.Commit(ctx)
-}
-func (s *Store) RecordPendingMedia(ctx context.Context, id, msg int64) error {
-	return s.ticketUpsert(ctx, id, "pending_media_message_id=GREATEST(pending_media_message_id,$2)", msg)
-}
-func (s *Store) RecordMirroredMedia(ctx context.Context, id, msg int64) error {
-	return s.ticketUpsert(ctx, id, "last_mirrored_media_message_id=GREATEST(last_mirrored_media_message_id,$2),pending_media_message_id=CASE WHEN pending_media_message_id<=GREATEST(last_mirrored_media_message_id,$2) THEN 0 ELSE pending_media_message_id END", msg)
 }
 func (s *Store) RecordHumanReply(ctx context.Context, id, msg int64, at time.Time) error {
 	if at.IsZero() {

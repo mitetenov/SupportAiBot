@@ -128,9 +128,6 @@ func (f *Forwarder) Topic(ctx context.Context, u *telegram.User, recreate int64)
 		stored = name
 	}
 	mapping := domain.Topic{UserID: u.ID, TopicID: created.ID, UserName: stored, CreatedAt: time.Now().UTC()}
-	if ticket := PeipivoTopicTicketID(u.ID); ticket != 0 {
-		mapping.ActiveTicketID = &ticket
-	}
 	if f.Store.SaveTopic(ctx, mapping) != nil {
 		return 0
 	}
@@ -144,8 +141,8 @@ func (f *Forwarder) copy(ctx context.Context, chat, message, topic int64) bool {
 	observeError(ctx, "Copied message mapping recording failed", f.Store.SaveMessageMapping(ctx, domain.MessageMapping{TopicMessageID: id, TopicID: topic, UserChatID: chat, UserMessageID: message}))
 	return true
 }
-func (f *Forwarder) Forward(ctx context.Context, chat int64, ids []int64, u *telegram.User, response string, escalate bool, picture int64, ticket *int64) int64 {
-	diagnostics.Payload(ctx, "Support forward metadata", map[string]any{"chat_id": chat, "message_ids": ids, "escalate": escalate, "ticket_id": ticket})
+func (f *Forwarder) Forward(ctx context.Context, chat int64, ids []int64, u *telegram.User, response string, escalate bool, picture int64) int64 {
+	diagnostics.Payload(ctx, "Support forward metadata", map[string]any{"chat_id": chat, "message_ids": ids, "escalate": escalate})
 	if u == nil {
 		return 0
 	}
@@ -178,19 +175,6 @@ func (f *Forwarder) Forward(ctx context.Context, chat int64, ids []int64, u *tel
 	if picture != 0 {
 		f.copy(ctx, chat, picture, topic)
 	}
-	observeError(ctx, "Active ticket update failed", f.Store.SetActiveTicket(ctx, u.ID, ticket))
-	return topic
-}
-func (f *Forwarder) ForwardMedia(ctx context.Context, u *telegram.User, ticket int64, media *telegram.Media) int64 {
-	topic := f.Topic(ctx, u, 0)
-	if topic == 0 {
-		return 0
-	}
-	observeError(ctx, "Active ticket update failed", f.Store.SetActiveTicket(ctx, u.ID, &ticket))
-	if media == nil || f.Sender.TicketMedia(ctx, f.Group, topic, *media, Message("bedolaga.media.caption", ticket)) == 0 {
-		f.Sender.Send(ctx, f.Group, topic, 0, Message("bedolaga.media.forward.failed", ticket))
-		return 0
-	}
 	return topic
 }
 func (f *Forwarder) Error(ctx context.Context, u *telegram.User, query, visible, details string) {
@@ -201,7 +185,6 @@ func (f *Forwarder) Error(ctx context.Context, u *telegram.User, query, visible,
 	if topic == 0 {
 		return
 	}
-	observeError(ctx, "Active ticket clear failed", f.Store.SetActiveTicket(ctx, u.ID, nil))
 	q := Truncate(query, 300)
 	if q != query {
 		q += "..."

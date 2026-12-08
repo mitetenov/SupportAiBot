@@ -1,18 +1,19 @@
-package bedolaga
+package peipivo
 
 import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
-	"os"
 	"strings"
 	"supportbot/internal/bot"
 	"supportbot/internal/diagnostics"
 	"supportbot/internal/domain"
+	"supportbot/internal/telegram"
 	"sync"
 	"testing"
 	"time"
@@ -78,13 +79,11 @@ func newPanel(t *testing.T) (*panelFixture, *Client) {
 type ticketProgressStore struct {
 	domain.Store
 	progress domain.TicketProgress
+	topic    int64
 }
 
 func (s *ticketProgressStore) TicketProgress(context.Context, int64) (domain.TicketProgress, error) {
 	return s.progress, nil
-}
-func (s *ticketProgressStore) PendingMediaTicketIDs(context.Context, int) ([]int64, error) {
-	return nil, nil
 }
 func (s *ticketProgressStore) RecordHumanReply(_ context.Context, _, id int64, at time.Time) error {
 	s.progress.LastHumanReplyMessageID = id
@@ -101,6 +100,38 @@ func (s *ticketProgressStore) RecordTicketReply(_ context.Context, _ int64, repl
 	}
 	if answered != nil {
 		s.progress.LastAnsweredMessageID = *answered
+	}
+	return nil
+}
+
+func (s *ticketProgressStore) TopicByUser(context.Context, int64) (*domain.Topic, error) {
+	if s.topic == 0 {
+		return nil, nil
+	}
+	return &domain.Topic{TopicID: s.topic}, nil
+}
+func (s *ticketProgressStore) SaveTopic(_ context.Context, t domain.Topic) error {
+	s.topic = t.TopicID
+	return nil
+}
+
+// topicAPI accepts every Telegram call and creates forum topic 99.
+type topicAPI struct {
+	telegram.API
+	mu    sync.Mutex
+	texts []string
+}
+
+func (a *topicAPI) Call(_ context.Context, method string, payload, out any) error {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if m, ok := payload.(map[string]any); ok && method == "sendMessage" {
+		a.texts = append(a.texts, fmt.Sprint(m["text"]))
+	}
+	result := map[string]any{"message_id": 1, "message_thread_id": 99}
+	if out != nil {
+		b, _ := json.Marshal(result)
+		return json.Unmarshal(b, out)
 	}
 	return nil
 }
@@ -133,11 +164,16 @@ func TestSweepDoesNotReplayMessageHandedToOperator(t *testing.T) {
 	store := &ticketProgressStore{}
 	model := &ticketModel{}
 	now := time.Date(2026, 11, 28, 10, 24, 0, 0, time.UTC)
+	api := &topicAPI{}
 	answerer := newTicketAnswerer(client, store, model, now)
-	answerer.State.RecordOperator(5_000_000_042)
+	answerer.Forwarder = &bot.Forwarder{Sender: telegram.NewSender(api), Store: store, Group: -100}
+	answerer.State.RecordOperator(bot.PeipivoTopicUserID(7))
 	answerer.Handle(ctx, 7)
 	if got := store.progress.LastSuppressedMessageID; got != 10 {
 		t.Fatalf("suppressed message ID = %d, want 10", got)
+	}
+	if len(api.texts) != 1 || !strings.Contains(api.texts[0], "с пользователем работает оператор") {
+		t.Fatalf("handed-off question was not mirrored: %q", api.texts)
 	}
 
 	afterPause := now.Add(31 * time.Minute)
@@ -153,7 +189,7 @@ func TestSweepDoesNotReplayMessageHandedToOperator(t *testing.T) {
 	panel.mu.Unlock()
 	next := newTicketAnswerer(client, store, model, afterPause)
 	next.Handle(ctx, 7)
-	if posts := panel.replyCount(); len(model.questions) != 1 || model.questions[0] != "new question" || posts != 1 {
+	if posts := panel.replyCount(); len(model.questions) != 1 || model.questions[0] != "issue\n\nquestion\n\nnew question" || posts != 1 {
 		t.Fatalf("expected one reply to the new message, got questions %q, replies %d", model.questions, posts)
 	}
 }
@@ -243,7 +279,7 @@ func TestReplyIsSentOnceAfterGatewayFailureAndAcceptedNoID(t *testing.T) {
 		}
 	}
 }
-func TestLookupNullVsErrorAndOriginValidation(t *testing.T) {
+func TestLookupNullVsError(t *testing.T) {
 	panel, client := newPanel(t)
 	panel.lookupStatus = 502
 	if client.Resolve(context.Background(), 12).Known {
@@ -257,15 +293,6 @@ func TestLookupNullVsErrorAndOriginValidation(t *testing.T) {
 	panel.telegramID = 123
 	if v := client.Resolve(context.Background(), 12); v.TelegramID == nil || *v.TelegramID != 123 {
 		t.Fatal("failed/null lookup wrongly cached")
-	}
-	client.BaseURL = "https://panel.test/prefix"
-	if client.ResolveMediaURL("media/file") != "https://panel.test/prefix/media/file" {
-		t.Fatal("base path lost")
-	}
-	for _, raw := range []string{"http://panel.test/file", "https://other.test/file", "https://panel.test:444/file"} {
-		if client.ResolveMediaURL(raw) != "" {
-			t.Fatalf("unsafe media origin %s", raw)
-		}
 	}
 }
 func TestWebhookMalformedAndSignatureRejection(t *testing.T) {
@@ -303,53 +330,51 @@ type scheduleStub struct{ ids []int64 }
 
 func (s *scheduleStub) Schedule(id int64) { s.ids = append(s.ids, id) }
 
-func TestPythonTicketQuestionAndNullNormalization(t *testing.T) {
-	raw, e := os.ReadFile("../bot/testdata/python_runtime.json")
-	if e != nil {
-		t.Fatal(e)
-	}
-	var fixture struct {
-		Tickets []struct {
-			Input      Ticket
-			Question   string
-			Awaits     bool
-			LastUserID *int64 `json:"last_user_id"`
+func TestTicketQuestionJoinsLatestUserMessages(t *testing.T) {
+	user := func(id int64, text string) TicketMessage { return TicketMessage{ID: id, Text: text} }
+	for _, c := range []struct {
+		ticket   Ticket
+		question string
+		awaits   bool
+		lastUser int64
+	}{
+		{Ticket{Title: "Проблема оплаты", Status: "open", Messages: []TicketMessage{user(10, "уже третий раз")}}, "Проблема оплаты\n\nуже третий раз", true, 10},
+		{Ticket{Title: "Оплата", Status: "pending", Messages: []TicketMessage{user(10, "Оплата не проходит")}}, "Оплата не проходит", true, 10},
+		{Ticket{Title: "Не работает", Status: "open", Messages: []TicketMessage{user(10, "старый вопрос"), {ID: 11, Admin: true, Text: "ответ"}, user(12, "первое"), user(13, " "), user(14, "второе")}}, "Не работает\n\nпервое\n\nвторое", true, 14},
+		{Ticket{Title: " ", Status: "open", Messages: []TicketMessage{user(10, "   ")}}, "", true, 10},
+		{Ticket{Title: "closed", Status: "closed", Messages: []TicketMessage{user(10, "check")}}, "closed\n\ncheck", false, 10},
+		{Ticket{Title: "Тема", Status: "open", Messages: []TicketMessage{user(1, "1"), user(2, "2"), user(3, "3"), user(4, "4"), user(5, "5")}}, "Тема\n\n2\n\n3\n\n4\n\n5", true, 5},
+	} {
+		last := c.ticket.LastUser()
+		if last == nil || last.ID != c.lastUser || c.ticket.Question(last) != c.question || c.ticket.Awaits() != c.awaits {
+			t.Errorf("ticket %+v: last %+v, question %q, awaits %v", c.ticket, last, c.ticket.Question(last), c.ticket.Awaits())
 		}
 	}
-	if e = json.Unmarshal(raw, &fixture); e != nil {
-		t.Fatal(e)
-	}
-	for _, c := range fixture.Tickets {
-		if c.Input.Question(c.Input.Last()) != c.Question || c.Input.Awaits() != c.Awaits {
-			t.Errorf("question/status mismatch input%+v expected%q", c.Input, c.Question)
-		}
-		user := c.Input.LastUser()
-		if (user == nil) != (c.LastUserID == nil) || (user != nil && user.ID != *c.LastUserID) {
-			t.Error("latest user mismatch")
-		}
+	if (Ticket{Status: "answered", Messages: []TicketMessage{{ID: 10, Admin: true, Text: "reply"}}}).LastUser() != nil {
+		t.Error("operator reply treated as a user message")
 	}
 }
-func TestBedolagaDiagnosticsRespectLevelAndSecrets(t *testing.T) {
+func TestTicketDiagnosticsRespectLevelAndSecrets(t *testing.T) {
 	for _, level := range []slog.Level{slog.LevelInfo, diagnostics.TraceLevel} {
 		t.Run(level.String(), func(t *testing.T) {
 			var logs bytes.Buffer
 			previous := slog.Default()
 			slog.SetDefault(slog.New(slog.NewJSONHandler(&logs, &slog.HandlerOptions{Level: level})))
 			defer slog.SetDefault(previous)
-			diagnostics.Register("bedolaga-secret-sentinel")
+			diagnostics.Register("ticket-secret-sentinel")
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				w.WriteHeader(503)
-				io.WriteString(w, `{"error":"private-panel-response","api_key":"bedolaga-secret-sentinel"}`)
+				io.WriteString(w, `{"error":"private-panel-response","api_key":"ticket-secret-sentinel"}`)
 			}))
 			defer server.Close()
-			client := NewClient(server.URL, "bedolaga-secret-sentinel", server.Client())
+			client := NewClient(server.URL, "ticket-secret-sentinel", server.Client())
 			ctx := diagnostics.WithCorrelation(context.Background(), "ticket-correlation")
 			client.Reply(ctx, 7, "private-ticket-question")
 			out := logs.String()
-			if !strings.Contains(out, "Bedolaga HTTP request failed") || !strings.Contains(out, "ticket-correlation") {
+			if !strings.Contains(out, "Peipivo HTTP request failed") || !strings.Contains(out, "ticket-correlation") {
 				t.Fatal("failure/correlation absent")
 			}
-			if strings.Contains(out, "bedolaga-secret-sentinel") {
+			if strings.Contains(out, "ticket-secret-sentinel") {
 				t.Fatal("secret leak")
 			}
 			if level == slog.LevelInfo && (strings.Contains(out, "private-ticket-question") || strings.Contains(out, "private-panel-response")) {
@@ -371,7 +396,7 @@ func TestPeipivoAutoReplyTargetsLatestMessage(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/tickets/7":
-			_ = json.NewEncoder(w).Encode(Ticket{ID: 7, UserID: 12, Source: "peipivo", Status: "open", Messages: []TicketMessage{{ID: 10, Text: "question"}}})
+			_ = json.NewEncoder(w).Encode(Ticket{ID: 7, UserID: 12, Status: "open", Messages: []TicketMessage{{ID: 10, Text: "question"}}})
 		case "/users/12":
 			io.WriteString(w, `{"telegram_id":5000000042}`)
 		case "/tickets/7/reply":

@@ -68,12 +68,12 @@ func (p *Pipeline) Handle(ctx context.Context, b Batch) {
 	}
 	defer unlock()
 	if p.State.OperatorActive(user) {
-		p.Forwarder.Forward(ctx, chat, b.IDs, b.User, Message("support.ai.suppressed"), false, 0, nil)
+		p.Forwarder.Forward(ctx, chat, b.IDs, b.User, Message("support.ai.suppressed"), false, 0)
 		return
 	}
 	if !p.Rate.Acquire(user) {
 		p.Sender.Send(ctx, chat, 0, 0, Message("bot.ratelimit.wait"))
-		p.Forwarder.Forward(ctx, chat, b.IDs, b.User, Message("support.ratelimited"), true, 0, nil)
+		p.Forwarder.Forward(ctx, chat, b.IDs, b.User, Message("support.ratelimited"), true, 0)
 		return
 	}
 	stop := StartTyping(ctx, p.Sender.API, chat)
@@ -98,7 +98,7 @@ func (p *Pipeline) Handle(ctx context.Context, b Batch) {
 		return
 	}
 	if p.State.OperatorActive(user) {
-		p.Forwarder.Forward(ctx, chat, b.IDs, b.User, Message("support.ai.suppressed"), false, 0, nil)
+		p.Forwarder.Forward(ctx, chat, b.IDs, b.User, Message("support.ai.suppressed"), false, 0)
 		return
 	}
 	p.State.RecordQuery(user, b.Text, reply.FAQContext)
@@ -108,7 +108,7 @@ func (p *Pipeline) Handle(ctx context.Context, b Batch) {
 	}
 	p.Sender.Send(ctx, chat, 0, 0, response)
 	picture := SendIllustration(ctx, p.Sender, p.State, chat, user, reply.FAQContext, response)
-	p.Forwarder.Forward(ctx, chat, b.IDs, b.User, response, Escalate(b.Text, reply.Text), picture, nil)
+	p.Forwarder.Forward(ctx, chat, b.IDs, b.User, response, Escalate(b.Text, reply.Text), picture)
 	if p.Gaps != nil && strings.TrimSpace(b.UserText) != "" {
 		_ = p.Gaps.Evaluate(ctx, b.UserText, user, reply.Text, reply.FAQContext)
 	}

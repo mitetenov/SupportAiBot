@@ -1,0 +1,15 @@
+# Оверлей для вебхука тикетов Peipivo: открывает порт бота на хосте.
+# По умолчанию порт доступен только локальному reverse proxy. Если backend
+# peipivobot ходит напрямую по приватной сети, задайте PEIPIVO_WEBHOOK_BIND
+# равным приватному IP сервера поддержки. Путь вебхука:
+# /peipivo/tickets/webhook (SUPPORT_BOT_WEBHOOK_URL в backend).
+#
+# Запуск с вебхуком:
+#   docker compose -f docker-compose.yml -f docker-compose.webhook.yml up -d
+#
+# Не публикуйте порт в интернет без firewall/reverse proxy. Webhook защищён
+# секретом PEIPIVO_SUPPORT_WEBHOOK_SECRET, но HTTPS всё равно рекомендуется.
+services:
+  support-bot:
+    ports:
+      - "${PEIPIVO_WEBHOOK_BIND:-127.0.0.1}:8080:8080"

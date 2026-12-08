@@ -68,18 +68,13 @@ type Settings struct {
 	RemnawaveBaseURL                             string           `env:"REMNAWAVE_BASE_URL" json:"-"`
 	RemnawaveAPIToken                            string           `env:"REMNAWAVE_API_TOKEN" json:"-"`
 	RemnawaveMCPReadonly                         bool             `env:"REMNAWAVE_MCP_READONLY" json:"-"`
-	BedolagaMCPEnabled                           bool             `env:"BEDOLAGA_MCP_ENABLED" json:"-"`
-	BedolagaMCPURL                               string           `env:"BEDOLAGA_MCP_URL" json:"-"`
+	PeipivoMCPEnabled                            bool             `env:"PEIPIVO_MCP_ENABLED" json:"-"`
+	PeipivoMCPURL                                string           `env:"PEIPIVO_MCP_URL" json:"-"`
 	PeipivoSupportAPIURL                         string           `env:"PEIPIVO_SUPPORT_API_URL" json:"-"`
 	PeipivoSupportAPIKey                         string           `env:"PEIPIVO_SUPPORT_API_KEY" json:"-"`
 	PeipivoSupportWebhookSecret                  string           `env:"PEIPIVO_SUPPORT_WEBHOOK_SECRET" json:"-"`
-	BedolagaEnabled                              bool             `env:"BEDOLAGA_ENABLED" json:"-"`
-	BedolagaAPIURL                               string           `env:"BEDOLAGA_API_URL" json:"-"`
-	BedolagaAPIKey                               string           `env:"BEDOLAGA_API_KEY" json:"-"`
-	BedolagaWebhookSecret                        string           `env:"BEDOLAGA_WEBHOOK_SECRET" json:"-"`
-	BedolagaWebhookPath                          string           `env:"BEDOLAGA_WEBHOOK_PATH" json:"-"`
-	BedolagaPollIntervalSeconds                  int              `env:"BEDOLAGA_POLL_INTERVAL_SECONDS" json:"-"`
-	BedolagaMaxConcurrentTickets                 int              `env:"BEDOLAGA_MAX_CONCURRENT_TICKETS" json:"-"`
+	PeipivoSupportPollIntervalSeconds            int              `env:"PEIPIVO_SUPPORT_POLL_INTERVAL_SECONDS" json:"-"`
+	PeipivoSupportMaxConcurrentTickets           int              `env:"PEIPIVO_SUPPORT_MAX_CONCURRENT_TICKETS" json:"-"`
 	HealthcheckPort                              int              `env:"HEALTHCHECK_PORT" json:"-"`
 }
 
@@ -131,15 +126,10 @@ func Default() Settings {
 		RemnawaveBaseURL:                             "",
 		RemnawaveAPIToken:                            "",
 		RemnawaveMCPReadonly:                         false,
-		BedolagaMCPEnabled:                           false,
-		BedolagaMCPURL:                               "",
-		BedolagaEnabled:                              false,
-		BedolagaAPIURL:                               "",
-		BedolagaAPIKey:                               "",
-		BedolagaWebhookSecret:                        "",
-		BedolagaWebhookPath:                          "/bedolaga/webhook",
-		BedolagaPollIntervalSeconds:                  60,
-		BedolagaMaxConcurrentTickets:                 5,
+		PeipivoMCPEnabled:                            false,
+		PeipivoMCPURL:                                "",
+		PeipivoSupportPollIntervalSeconds:            60,
+		PeipivoSupportMaxConcurrentTickets:           5,
 		HealthcheckPort:                              8080,
 	}
 }
@@ -358,8 +348,8 @@ func (s Settings) Validate() error {
 	if strings.TrimSpace(s.RemnawaveMCPURL) == "" {
 		return fmt.Errorf("REMNAWAVE_MCP_URL required")
 	}
-	if s.BedolagaMCPEnabled && strings.TrimSpace(s.BedolagaMCPURL) == "" {
-		return fmt.Errorf("BEDOLAGA_MCP_URL required")
+	if s.PeipivoMCPEnabled && strings.TrimSpace(s.PeipivoMCPURL) == "" {
+		return fmt.Errorf("PEIPIVO_MCP_URL required")
 	}
 	if s.PeipivoSupportAPIURL != "" || s.PeipivoSupportAPIKey != "" || s.PeipivoSupportWebhookSecret != "" {
 		endpoint, err := url.Parse(s.PeipivoSupportAPIURL)
@@ -367,19 +357,11 @@ func (s Settings) Validate() error {
 			(endpoint.Scheme != "https" && endpoint.Scheme != "http") || strings.TrimRight(endpoint.Path, "/") != "/internal/support" || len(s.PeipivoSupportAPIKey) < 32 {
 			return fmt.Errorf("support API for Peipivo requires an HTTP(S) URL ending in /internal/support and an API key of at least 32 characters")
 		}
-		if secret := s.PeipivoSupportWebhookSecret; secret != "" && (len(secret) < 32 || secret == s.PeipivoSupportAPIKey || secret == s.BedolagaWebhookSecret || (s.BedolagaEnabled && s.BedolagaWebhookPath == PeipivoWebhookPath)) {
-			return fmt.Errorf("support webhook for Peipivo requires a separate secret of at least 32 characters and an unused path")
+		if secret := s.PeipivoSupportWebhookSecret; secret != "" && (len(secret) < 32 || secret == s.PeipivoSupportAPIKey) {
+			return fmt.Errorf("support webhook for Peipivo requires a separate secret of at least 32 characters")
 		}
-		if s.BedolagaPollIntervalSeconds < 1 || s.BedolagaMaxConcurrentTickets < 1 {
+		if s.PeipivoSupportPollIntervalSeconds < 1 || s.PeipivoSupportMaxConcurrentTickets < 1 {
 			return fmt.Errorf("invalid ticket poll interval or concurrency")
-		}
-	}
-	if s.BedolagaEnabled {
-		if s.BedolagaAPIURL == "" || s.BedolagaAPIKey == "" || s.BedolagaWebhookSecret == "" {
-			return fmt.Errorf("bedolaga API URL, key and webhook secret required")
-		}
-		if !strings.HasPrefix(s.BedolagaWebhookPath, "/") || s.BedolagaPollIntervalSeconds < 1 || s.BedolagaMaxConcurrentTickets < 1 {
-			return fmt.Errorf("invalid Bedolaga webhook path, poll interval or concurrency")
 		}
 	}
 	return nil
