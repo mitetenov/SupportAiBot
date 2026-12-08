@@ -149,7 +149,7 @@ func TestEvaluationUsesProductionRouterAndPinnedIdentity(t *testing.T) {
 			if len(payload["tools"].([]any)) != 6 {
 				t.Error("tool schemas missing")
 			}
-			fmt.Fprint(w, `{"choices":[{"message":{"tool_calls":[{"id":"x","function":{"name":"bedolaga_billing_get","arguments":"{\"telegram_id\":999999}"}}]}}]}`)
+			fmt.Fprint(w, `{"choices":[{"message":{"tool_calls":[{"id":"x","function":{"name":"peipivo_billing_get","arguments":"{\"telegram_id\":999999}"}}]}}]}`)
 		} else {
 			fmt.Fprint(w, `{"choices":[{"message":{"content":"Здравствуйте."}}]}`)
 		}
@@ -161,7 +161,7 @@ func TestEvaluationUsesProductionRouterAndPinnedIdentity(t *testing.T) {
 	settings.ZAIBaseURL = server.URL
 	settings.LLMFallbackChain = nil
 	no := false
-	got, e := RunCase(context.Background(), BehaviorCase{Name: "identity", UserMessage: "hello", ExpectedTools: []string{"bedolaga_billing_get"}, ExpectEscalation: &no}, settings, server.Client(), "../../faq/faq.json")
+	got, e := RunCase(context.Background(), BehaviorCase{Name: "identity", UserMessage: "hello", ExpectedTools: []string{"peipivo_billing_get"}, ExpectEscalation: &no}, settings, server.Client(), "../../faq/faq.json")
 	if e != nil || !got.Passed || requests != 2 {
 		t.Fatal(got, e, requests)
 	}

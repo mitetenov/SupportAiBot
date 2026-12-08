@@ -40,19 +40,19 @@ func schema(keys map[string]string) map[string]any {
 	return map[string]any{"type": "object", "properties": p}
 }
 func TestRouterIdentityOwnersAndReadOnly(t *testing.T) {
-	bed := &mockClient{name: "bedolaga", tools: []Tool{{Name: "bedolaga_user_get", InputSchema: schema(map[string]string{"telegram_id": "integer", "user_id": "integer"})}}}
+	bed := &mockClient{name: "peipivo", tools: []Tool{{Name: "peipivo_user_get", InputSchema: schema(map[string]string{"telegram_id": "integer", "user_id": "integer"})}}}
 	rem := &mockClient{name: "remnawave", tools: []Tool{{Name: "users_get_by_telegram_id", InputSchema: schema(map[string]string{"telegramId": "number"})}, {Name: "hwid_device_delete", InputSchema: schema(map[string]string{"telegramId": "number", "userId": "number"})}, {Name: "nodes_list"}, {Name: "users_delete"}}}
 	r := NewRouter([]Client{rem, bed}, true)
 	if len(r.ListTools()) != 3 {
 		t.Fatalf("unexpected tools %+v", r.ListTools())
 	}
 	ctx := context.Background()
-	r.CallTool(ctx, "bedolaga_user_get", map[string]any{"telegramId": 999, "user_id": 55, "telegram_id": 999, "other": "x"}, 42)
+	r.CallTool(ctx, "peipivo_user_get", map[string]any{"telegramId": 999, "user_id": 55, "telegram_id": 999, "other": "x"}, 42)
 	a := bed.args[0]
 	if len(a) != 2 || a["telegram_id"] != int64(42) || a["other"] != "x" {
 		t.Fatalf("model identity leaked %v", a)
 	}
-	r.CallTool(ctx, "bedolaga_user_get", map[string]any{"telegram_id": 55, "user_id": 22}, -91)
+	r.CallTool(ctx, "peipivo_user_get", map[string]any{"telegram_id": 55, "user_id": 22}, -91)
 	if bed.args[1]["user_id"] != int64(91) {
 		t.Fatal(bed.args)
 	}
@@ -63,7 +63,7 @@ func TestRouterIdentityOwnersAndReadOnly(t *testing.T) {
 	if !contains(result, "identity_unavailable") {
 		t.Fatal(result)
 	}
-	result, _ = r.CallTool(ctx, "bedolaga_user_get", nil, 0)
+	result, _ = r.CallTool(ctx, "peipivo_user_get", nil, 0)
 	if !contains(result, "identity_unavailable") {
 		t.Fatal(result)
 	}
@@ -121,7 +121,7 @@ func stringsContains(s, q string) bool {
 func TestRouterCollisionReconnectAndInternalOwnership(t *testing.T) {
 	ctx := context.Background()
 	rem := &mockClient{name: "remnawave", tools: []Tool{{Name: "users_get", InputSchema: schema(map[string]string{"userId": "string"})}, {Name: "users_get_by_telegram_id", InputSchema: schema(map[string]string{"telegramId": "number"})}}, results: map[string]string{"users_get_by_telegram_id": `{"response":{"users":[{"id":17,"uuid":"owner-uuid","telegramId":42}]}}`}}
-	bed := &mockClient{name: "bedolaga", tools: []Tool{{Name: "users_get"}}}
+	bed := &mockClient{name: "peipivo", tools: []Tool{{Name: "users_get"}}}
 	r := NewRouter([]Client{rem, bed}, false)
 	for _, tool := range r.ListTools() {
 		if tool.Name == "users_get" {

@@ -10,7 +10,7 @@ services:
       PGVECTOR_HOST: pgvector
       PGVECTOR_PORT: 5432
       REMNAWAVE_MCP_URL: http://mcp-remnawave:3100/
-      BEDOLAGA_MCP_URL: http://bedolaga-mcp:3100/
+      PEIPIVO_MCP_URL: http://peipivo-mcp:3100/
       # Keep real credentials out of opt-in raw traces in this local session.
       BOT_LOG_LEVEL: INFO
     ports:
@@ -20,7 +20,7 @@ services:
         condition: service_healthy
       mcp-remnawave:
         condition: service_healthy
-      bedolaga-mcp:
+      peipivo-mcp:
         condition: service_healthy
     restart: unless-stopped
     stop_grace_period: 30s
@@ -48,20 +48,20 @@ services:
       timeout: 5s
       retries: 5
       start_period: 10s
-  bedolaga-mcp:
-    image: supportbot-local/bedolaga-mcp:go
+  peipivo-mcp:
+    image: supportbot-local/peipivo-mcp:go
     build:
-      context: ${BEDOLAGA_MCP_SOURCE:?use scripts/local-stack.sh}
+      context: ${PEIPIVO_MCP_SOURCE:?use scripts/local-stack.sh}
     env_file: ${SUPPORTBOT_ENV_FILE:?use scripts/local-stack.sh}
     environment:
       MCP_HTTP_HOST: 0.0.0.0
       MCP_HTTP_PORT: 3100
     ports:
       - 127.0.0.1:13101:3100
-    command: [/app/bedolaga-mcp, http]
+    command: [/app/peipivo-mcp, http]
     restart: unless-stopped
     healthcheck:
-      test: [CMD, /app/bedolaga-mcp, healthcheck]
+      test: [CMD, /app/peipivo-mcp, healthcheck]
       interval: 10s
       timeout: 5s
       retries: 5

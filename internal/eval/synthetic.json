@@ -1,10 +1,10 @@
 [
   {
-    "owner": "bedolaga",
+    "owner": "peipivo",
     "tools": [
       {
-        "name": "bedolaga_user_get",
-        "description": "Read the current user's Bedolaga account and balance.",
+        "name": "peipivo_user_get",
+        "description": "Read the current user's Peipivo account and balance.",
         "inputSchema": {
           "type": "object",
           "properties": {
@@ -20,7 +20,7 @@
         }
       },
       {
-        "name": "bedolaga_billing_get",
+        "name": "peipivo_billing_get",
         "description": "Read deposits and subscription purchases for personal payment and balance verification.",
         "inputSchema": {
           "type": "object",
@@ -40,8 +40,8 @@
         }
       },
       {
-        "name": "bedolaga_subscription_get",
-        "description": "Read Bedolaga-side subscription records; not panel state.",
+        "name": "peipivo_subscription_get",
+        "description": "Read Peipivo subscription records; not panel state.",
         "inputSchema": {
           "type": "object",
           "properties": {
@@ -58,10 +58,10 @@
       }
     ],
     "results": {
-      "bedolaga_user_get": {
+      "peipivo_user_get": {
         "ok": true,
-        "source": "bedolaga-mcp",
-        "tool": "bedolaga_user_get",
+        "source": "peipivo-mcp",
+        "tool": "peipivo_user_get",
         "data": {
           "found": true,
           "telegram_id": 424242,
@@ -79,10 +79,10 @@
         },
         "meta": null
       },
-      "bedolaga_billing_get": {
+      "peipivo_billing_get": {
         "ok": true,
-        "source": "bedolaga-mcp",
-        "tool": "bedolaga_billing_get",
+        "source": "peipivo-mcp",
+        "tool": "peipivo_billing_get",
         "data": {
           "balance_kopeks": 50000,
           "balance_rubles": 500.0,
@@ -115,10 +115,10 @@
         },
         "meta": "deposit = a balance credit (money added to the balance), not a purchase. Only a completed subscription_payment confirms a purchase. bot_record_status is the bot-side purchase record, not the VPN panel status; verify the actual panel state via the separate Remnawave MCP."
       },
-      "bedolaga_subscription_get": {
+      "peipivo_subscription_get": {
         "ok": true,
-        "source": "bedolaga-mcp",
-        "tool": "bedolaga_subscription_get",
+        "source": "peipivo-mcp",
+        "tool": "peipivo_subscription_get",
         "data": {
           "has_subscription_records": true,
           "active_record_count": 1,
@@ -135,12 +135,12 @@
               "end_date": "2026-12-31T00:00:00Z",
               "autopay_enabled": false,
               "autopay_days_before": null,
-              "note": "This is the bot-side Bedolaga purchase record, not the VPN panel status. Verify the actual panel state via the separate Remnawave MCP."
+              "note": "This is the Peipivo purchase record, not the VPN panel status. Verify the actual panel state via the separate Remnawave MCP."
             }
           ],
-          "meta": "Bedolaga subscription records are not the VPN panel status."
+          "meta": "Peipivo subscription records are not the VPN panel status."
         },
-        "meta": "Bedolaga subscription records are not the VPN panel status."
+        "meta": "Peipivo subscription records are not the VPN panel status."
       }
     }
   },

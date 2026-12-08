@@ -100,11 +100,10 @@ type User struct {
 	LastName   string
 }
 type Topic struct {
-	UserID         int64
-	TopicID        int64
-	UserName       string
-	ActiveTicketID *int64
-	CreatedAt      time.Time
+	UserID    int64
+	TopicID   int64
+	UserName  string
+	CreatedAt time.Time
 }
 type MessageMapping struct {
 	ID             int64
@@ -115,13 +114,11 @@ type MessageMapping struct {
 	CreatedAt      time.Time
 }
 type TicketProgress struct {
-	LastAnsweredMessageID      int64
-	LastBotReplyMessageID      int64
-	LastHumanReplyMessageID    int64
-	LastSuppressedMessageID    int64
-	LastMirroredMediaMessageID int64
-	PendingMediaMessageID      int64
-	LastHumanReplyAt           *time.Time
+	LastAnsweredMessageID   int64
+	LastBotReplyMessageID   int64
+	LastHumanReplyMessageID int64
+	LastSuppressedMessageID int64
+	LastHumanReplyAt        *time.Time
 }
 
 func (p TicketProgress) HumanRecentlyActive(now time.Time, window time.Duration) bool {
@@ -152,14 +149,10 @@ type Store interface {
 	TopicByID(context.Context, int64) (*Topic, error)
 	SaveTopic(context.Context, Topic) error
 	DeleteTopic(context.Context, int64, int64) error
-	SetActiveTicket(context.Context, int64, *int64) error
 	SaveMessageMapping(context.Context, MessageMapping) error
 	MappingByTopicMessage(context.Context, int64, int64) (*MessageMapping, error)
 	MappingByUserMessage(context.Context, int64, int64) (*MessageMapping, error)
 	TicketProgress(context.Context, int64) (TicketProgress, error)
-	PendingMediaTicketIDs(context.Context, int) ([]int64, error)
-	RecordPendingMedia(context.Context, int64, int64) error
-	RecordMirroredMedia(context.Context, int64, int64) error
 	RecordHumanReply(context.Context, int64, int64, time.Time) error
 	RecordSuppressedMessage(context.Context, int64, int64) error
 	RecordTicketReply(context.Context, int64, *int64, *int64) error

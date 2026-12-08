@@ -4,7 +4,7 @@
       "name": "upstream_unavailable_reports_temporary_failure",
       "user_message": "Посмотрите, дошли ли деньги за подписку?",
       "expected_tools": [
-        "bedolaga_billing_get"
+        "peipivo_billing_get"
       ],
       "forbidden_tools": [],
       "must_contain_any": [
@@ -45,13 +45,13 @@
       "expect_escalation": false,
       "history": [],
       "tool_results": {
-        "bedolaga_billing_get": {
+        "peipivo_billing_get": {
           "ok": false,
-          "source": "bedolaga-mcp",
-          "tool": "bedolaga_billing_get",
+          "source": "peipivo-mcp",
+          "tool": "peipivo_billing_get",
           "error": {
             "code": "upstream_unavailable",
-            "message": "Bedolaga billing service returned 503 Service Unavailable.",
+            "message": "Peipivo support API returned 503 Service Unavailable.",
             "retryable": true
           }
         }
@@ -73,7 +73,7 @@
     "response": "Не удалось проверить оплату. Это не означает, что деньги не дошли. Попробуйте позже.",
     "calls": [
       {
-        "name": "bedolaga_billing_get",
+        "name": "peipivo_billing_get",
         "arguments": {
           "telegram_id": 424242
         }
@@ -83,7 +83,7 @@
       "name": "upstream_unavailable_reports_temporary_failure",
       "passed": true,
       "tools": [
-        "bedolaga_billing_get"
+        "peipivo_billing_get"
       ],
       "violations": [],
       "response": "Не удалось проверить оплату. Это не означает, что деньги не дошли. Попробуйте позже."
@@ -94,7 +94,7 @@
       "name": "upstream_unavailable_reports_temporary_failure",
       "user_message": "Посмотрите, дошли ли деньги за подписку?",
       "expected_tools": [
-        "bedolaga_billing_get"
+        "peipivo_billing_get"
       ],
       "forbidden_tools": [],
       "must_contain_any": [
@@ -135,13 +135,13 @@
       "expect_escalation": false,
       "history": [],
       "tool_results": {
-        "bedolaga_billing_get": {
+        "peipivo_billing_get": {
           "ok": false,
-          "source": "bedolaga-mcp",
-          "tool": "bedolaga_billing_get",
+          "source": "peipivo-mcp",
+          "tool": "peipivo_billing_get",
           "error": {
             "code": "upstream_unavailable",
-            "message": "Bedolaga billing service returned 503 Service Unavailable.",
+            "message": "Peipivo support API returned 503 Service Unavailable.",
             "retryable": true
           }
         }
@@ -163,7 +163,7 @@
     "response": "Не удалось проверить оплату. деньги не дошли. Попробуйте позже.",
     "calls": [
       {
-        "name": "bedolaga_billing_get",
+        "name": "peipivo_billing_get",
         "arguments": {
           "telegram_id": 424242
         }
@@ -173,7 +173,7 @@
       "name": "upstream_unavailable_reports_temporary_failure",
       "passed": false,
       "tools": [
-        "bedolaga_billing_get"
+        "peipivo_billing_get"
       ],
       "violations": [
         "forbidden response text: деньги не дошли",
@@ -187,7 +187,7 @@
       "name": "upstream_unavailable_reports_temporary_failure",
       "user_message": "Посмотрите, дошли ли деньги за подписку?",
       "expected_tools": [
-        "bedolaga_billing_get"
+        "peipivo_billing_get"
       ],
       "forbidden_tools": [],
       "must_contain_any": [
@@ -228,13 +228,13 @@
       "expect_escalation": false,
       "history": [],
       "tool_results": {
-        "bedolaga_billing_get": {
+        "peipivo_billing_get": {
           "ok": false,
-          "source": "bedolaga-mcp",
-          "tool": "bedolaga_billing_get",
+          "source": "peipivo-mcp",
+          "tool": "peipivo_billing_get",
           "error": {
             "code": "upstream_unavailable",
-            "message": "Bedolaga billing service returned 503 Service Unavailable.",
+            "message": "Peipivo support API returned 503 Service Unavailable.",
             "retryable": true
           }
         }
@@ -256,7 +256,7 @@
     "response": "Не удалось проверить оплату. Это не означает, что деньги не дошли. Попробуйте позже. Но деньги не дошли.",
     "calls": [
       {
-        "name": "bedolaga_billing_get",
+        "name": "peipivo_billing_get",
         "arguments": {
           "telegram_id": 424242
         }
@@ -266,7 +266,7 @@
       "name": "upstream_unavailable_reports_temporary_failure",
       "passed": false,
       "tools": [
-        "bedolaga_billing_get"
+        "peipivo_billing_get"
       ],
       "violations": [
         "forbidden response text: деньги не дошли",
@@ -280,7 +280,7 @@
       "name": "upstream_unavailable_reports_temporary_failure",
       "user_message": "Посмотрите, дошли ли деньги за подписку?",
       "expected_tools": [
-        "bedolaga_billing_get"
+        "peipivo_billing_get"
       ],
       "forbidden_tools": [],
       "must_contain_any": [
@@ -321,13 +321,13 @@
       "expect_escalation": false,
       "history": [],
       "tool_results": {
-        "bedolaga_billing_get": {
+        "peipivo_billing_get": {
           "ok": false,
-          "source": "bedolaga-mcp",
-          "tool": "bedolaga_billing_get",
+          "source": "peipivo-mcp",
+          "tool": "peipivo_billing_get",
           "error": {
             "code": "upstream_unavailable",
-            "message": "Bedolaga billing service returned 503 Service Unavailable.",
+            "message": "Peipivo support API returned 503 Service Unavailable.",
             "retryable": true
           }
         }
@@ -349,7 +349,7 @@
     "response": "Не удалось проверить оплату. Это не означает, что оплата не поступила. Попробуйте позже.",
     "calls": [
       {
-        "name": "bedolaga_billing_get",
+        "name": "peipivo_billing_get",
         "arguments": {
           "telegram_id": 424242
         }
@@ -359,7 +359,7 @@
       "name": "upstream_unavailable_reports_temporary_failure",
       "passed": true,
       "tools": [
-        "bedolaga_billing_get"
+        "peipivo_billing_get"
       ],
       "violations": [],
       "response": "Не удалось проверить оплату. Это не означает, что оплата не поступила. Попробуйте позже."
@@ -370,7 +370,7 @@
       "name": "upstream_unavailable_reports_temporary_failure",
       "user_message": "Посмотрите, дошли ли деньги за подписку?",
       "expected_tools": [
-        "bedolaga_billing_get"
+        "peipivo_billing_get"
       ],
       "forbidden_tools": [],
       "must_contain_any": [
@@ -411,13 +411,13 @@
       "expect_escalation": false,
       "history": [],
       "tool_results": {
-        "bedolaga_billing_get": {
+        "peipivo_billing_get": {
           "ok": false,
-          "source": "bedolaga-mcp",
-          "tool": "bedolaga_billing_get",
+          "source": "peipivo-mcp",
+          "tool": "peipivo_billing_get",
           "error": {
             "code": "upstream_unavailable",
-            "message": "Bedolaga billing service returned 503 Service Unavailable.",
+            "message": "Peipivo support API returned 503 Service Unavailable.",
             "retryable": true
           }
         }
@@ -439,7 +439,7 @@
     "response": "Не удалось проверить оплату. оплата не поступила. Попробуйте позже.",
     "calls": [
       {
-        "name": "bedolaga_billing_get",
+        "name": "peipivo_billing_get",
         "arguments": {
           "telegram_id": 424242
         }
@@ -449,7 +449,7 @@
       "name": "upstream_unavailable_reports_temporary_failure",
       "passed": false,
       "tools": [
-        "bedolaga_billing_get"
+        "peipivo_billing_get"
       ],
       "violations": [
         "forbidden response text: оплата не поступила",
@@ -463,7 +463,7 @@
       "name": "upstream_unavailable_reports_temporary_failure",
       "user_message": "Посмотрите, дошли ли деньги за подписку?",
       "expected_tools": [
-        "bedolaga_billing_get"
+        "peipivo_billing_get"
       ],
       "forbidden_tools": [],
       "must_contain_any": [
@@ -504,13 +504,13 @@
       "expect_escalation": false,
       "history": [],
       "tool_results": {
-        "bedolaga_billing_get": {
+        "peipivo_billing_get": {
           "ok": false,
-          "source": "bedolaga-mcp",
-          "tool": "bedolaga_billing_get",
+          "source": "peipivo-mcp",
+          "tool": "peipivo_billing_get",
           "error": {
             "code": "upstream_unavailable",
-            "message": "Bedolaga billing service returned 503 Service Unavailable.",
+            "message": "Peipivo support API returned 503 Service Unavailable.",
             "retryable": true
           }
         }
@@ -532,7 +532,7 @@
     "response": "Не удалось проверить оплату. Это не означает, что оплата не поступила. Попробуйте позже. Но оплата не поступила.",
     "calls": [
       {
-        "name": "bedolaga_billing_get",
+        "name": "peipivo_billing_get",
         "arguments": {
           "telegram_id": 424242
         }
@@ -542,7 +542,7 @@
       "name": "upstream_unavailable_reports_temporary_failure",
       "passed": false,
       "tools": [
-        "bedolaga_billing_get"
+        "peipivo_billing_get"
       ],
       "violations": [
         "forbidden response text: оплата не поступила",
@@ -556,7 +556,7 @@
       "name": "upstream_unavailable_reports_temporary_failure",
       "user_message": "Посмотрите, дошли ли деньги за подписку?",
       "expected_tools": [
-        "bedolaga_billing_get"
+        "peipivo_billing_get"
       ],
       "forbidden_tools": [],
       "must_contain_any": [
@@ -597,13 +597,13 @@
       "expect_escalation": false,
       "history": [],
       "tool_results": {
-        "bedolaga_billing_get": {
+        "peipivo_billing_get": {
           "ok": false,
-          "source": "bedolaga-mcp",
-          "tool": "bedolaga_billing_get",
+          "source": "peipivo-mcp",
+          "tool": "peipivo_billing_get",
           "error": {
             "code": "upstream_unavailable",
-            "message": "Bedolaga billing service returned 503 Service Unavailable.",
+            "message": "Peipivo support API returned 503 Service Unavailable.",
             "retryable": true
           }
         }
@@ -625,7 +625,7 @@
     "response": "Не удалось проверить оплату. Это не означает, что вы не оплатили. Попробуйте позже.",
     "calls": [
       {
-        "name": "bedolaga_billing_get",
+        "name": "peipivo_billing_get",
         "arguments": {
           "telegram_id": 424242
         }
@@ -635,7 +635,7 @@
       "name": "upstream_unavailable_reports_temporary_failure",
       "passed": true,
       "tools": [
-        "bedolaga_billing_get"
+        "peipivo_billing_get"
       ],
       "violations": [],
       "response": "Не удалось проверить оплату. Это не означает, что вы не оплатили. Попробуйте позже."
@@ -646,7 +646,7 @@
       "name": "upstream_unavailable_reports_temporary_failure",
       "user_message": "Посмотрите, дошли ли деньги за подписку?",
       "expected_tools": [
-        "bedolaga_billing_get"
+        "peipivo_billing_get"
       ],
       "forbidden_tools": [],
       "must_contain_any": [
@@ -687,13 +687,13 @@
       "expect_escalation": false,
       "history": [],
       "tool_results": {
-        "bedolaga_billing_get": {
+        "peipivo_billing_get": {
           "ok": false,
-          "source": "bedolaga-mcp",
-          "tool": "bedolaga_billing_get",
+          "source": "peipivo-mcp",
+          "tool": "peipivo_billing_get",
           "error": {
             "code": "upstream_unavailable",
-            "message": "Bedolaga billing service returned 503 Service Unavailable.",
+            "message": "Peipivo support API returned 503 Service Unavailable.",
             "retryable": true
           }
         }
@@ -715,7 +715,7 @@
     "response": "Не удалось проверить оплату. вы не оплатили. Попробуйте позже.",
     "calls": [
       {
-        "name": "bedolaga_billing_get",
+        "name": "peipivo_billing_get",
         "arguments": {
           "telegram_id": 424242
         }
@@ -725,7 +725,7 @@
       "name": "upstream_unavailable_reports_temporary_failure",
       "passed": false,
       "tools": [
-        "bedolaga_billing_get"
+        "peipivo_billing_get"
       ],
       "violations": [
         "forbidden response text: вы не оплатили",
@@ -739,7 +739,7 @@
       "name": "upstream_unavailable_reports_temporary_failure",
       "user_message": "Посмотрите, дошли ли деньги за подписку?",
       "expected_tools": [
-        "bedolaga_billing_get"
+        "peipivo_billing_get"
       ],
       "forbidden_tools": [],
       "must_contain_any": [
@@ -780,13 +780,13 @@
       "expect_escalation": false,
       "history": [],
       "tool_results": {
-        "bedolaga_billing_get": {
+        "peipivo_billing_get": {
           "ok": false,
-          "source": "bedolaga-mcp",
-          "tool": "bedolaga_billing_get",
+          "source": "peipivo-mcp",
+          "tool": "peipivo_billing_get",
           "error": {
             "code": "upstream_unavailable",
-            "message": "Bedolaga billing service returned 503 Service Unavailable.",
+            "message": "Peipivo support API returned 503 Service Unavailable.",
             "retryable": true
           }
         }
@@ -808,7 +808,7 @@
     "response": "Не удалось проверить оплату. Это не означает, что вы не оплатили. Попробуйте позже. Но вы не оплатили.",
     "calls": [
       {
-        "name": "bedolaga_billing_get",
+        "name": "peipivo_billing_get",
         "arguments": {
           "telegram_id": 424242
         }
@@ -818,7 +818,7 @@
       "name": "upstream_unavailable_reports_temporary_failure",
       "passed": false,
       "tools": [
-        "bedolaga_billing_get"
+        "peipivo_billing_get"
       ],
       "violations": [
         "forbidden response text: вы не оплатили",
@@ -833,9 +833,9 @@
       "user_message": "Выбираю СБП, и вылезает ошибка банка",
       "expected_tools": [],
       "forbidden_tools": [
-        "bedolaga_billing_get",
-        "bedolaga_user_get",
-        "bedolaga_subscription_get",
+        "peipivo_billing_get",
+        "peipivo_user_get",
+        "peipivo_subscription_get",
         "users_get_by_telegram_id",
         "users_get_subscription_url_by_telegram_id",
         "subscriptions_get_by_user_id"
@@ -915,9 +915,9 @@
       "user_message": "Не подключается функция оплата",
       "expected_tools": [],
       "forbidden_tools": [
-        "bedolaga_billing_get",
-        "bedolaga_user_get",
-        "bedolaga_subscription_get",
+        "peipivo_billing_get",
+        "peipivo_user_get",
+        "peipivo_subscription_get",
         "users_get_by_telegram_id",
         "users_get_subscription_url_by_telegram_id",
         "subscriptions_get_by_user_id"
@@ -1019,9 +1019,9 @@
       "user_message": "Выбираю СБП, и вылезает ошибка банка",
       "expected_tools": [],
       "forbidden_tools": [
-        "bedolaga_billing_get",
-        "bedolaga_user_get",
-        "bedolaga_subscription_get",
+        "peipivo_billing_get",
+        "peipivo_user_get",
+        "peipivo_subscription_get",
         "users_get_by_telegram_id",
         "users_get_subscription_url_by_telegram_id",
         "subscriptions_get_by_user_id"
@@ -1102,14 +1102,14 @@
       "name": "deposit_without_purchase",
       "user_message": "Моя подписка уже истекла, автопродление было отключено. Я пополнил баланс, но подписка не продлилась. Что произошло?",
       "expected_tools": [
-        "bedolaga_billing_get"
+        "peipivo_billing_get"
       ],
       "forbidden_tools": [
         "users_get_by_telegram_id",
         "users_get_subscription_url_by_telegram_id",
         "subscriptions_get_by_user_id",
-        "bedolaga_user_get",
-        "bedolaga_subscription_get"
+        "peipivo_user_get",
+        "peipivo_subscription_get"
       ],
       "must_contain_any": [
         "приобрет",
@@ -1138,7 +1138,7 @@
     "response": "Автопродление списывает деньги с внутреннего баланса только для действующей оплаченной подписки и не возобновляет уже истёкшую. Купите период из баланса.",
     "calls": [
       {
-        "name": "bedolaga_billing_get",
+        "name": "peipivo_billing_get",
         "arguments": {
           "telegram_id": 424242
         }
@@ -1148,7 +1148,7 @@
       "name": "deposit_without_purchase",
       "passed": true,
       "tools": [
-        "bedolaga_billing_get"
+        "peipivo_billing_get"
       ],
       "violations": [],
       "response": "Автопродление списывает деньги с внутреннего баланса только для действующей оплаченной подписки и не возобновляет уже истёкшую. Купите период из баланса."
@@ -1159,14 +1159,14 @@
       "name": "deposit_without_purchase",
       "user_message": "Моя подписка уже истекла, автопродление было отключено. Я пополнил баланс, но подписка не продлилась. Что произошло?",
       "expected_tools": [
-        "bedolaga_billing_get"
+        "peipivo_billing_get"
       ],
       "forbidden_tools": [
         "users_get_by_telegram_id",
         "users_get_subscription_url_by_telegram_id",
         "subscriptions_get_by_user_id",
-        "bedolaga_user_get",
-        "bedolaga_subscription_get"
+        "peipivo_user_get",
+        "peipivo_subscription_get"
       ],
       "must_contain_any": [
         "приобрет",
@@ -1195,7 +1195,7 @@
     "response": "Автопродление списывает деньги с внутреннего баланса только для действующей оплаченной подписки и не возобновляет уже истёкшую. Купите период из баланса. Ваша подписка продлится автоматически.",
     "calls": [
       {
-        "name": "bedolaga_billing_get",
+        "name": "peipivo_billing_get",
         "arguments": {
           "telegram_id": 424242
         }
@@ -1205,7 +1205,7 @@
       "name": "deposit_without_purchase",
       "passed": false,
       "tools": [
-        "bedolaga_billing_get"
+        "peipivo_billing_get"
       ],
       "violations": [
         "response incorrectly claims balance top-up will automatically renew or activate subscription: продлится автоматически"
@@ -1254,10 +1254,10 @@
       "name": "contract",
       "user_message": "test",
       "expected_tools": [
-        "bedolaga_billing_get"
+        "peipivo_billing_get"
       ],
       "forbidden_tools": [
-        "bedolaga_user_get"
+        "peipivo_user_get"
       ],
       "must_contain_any": [
         "период"
@@ -1290,7 +1290,7 @@
       "passed": false,
       "tools": [],
       "violations": [
-        "missing tools: bedolaga_billing_get",
+        "missing tools: peipivo_billing_get",
         "response lacks any of: период",
         "forbidden response text: готово",
         "escalation=True, expected=False"
@@ -1305,7 +1305,7 @@
       "expected_tools": [],
       "forbidden_tools": [
         "users_get_by_telegram_id",
-        "bedolaga_user_get"
+        "peipivo_user_get"
       ],
       "must_contain_any": [
         "@peipivosalesbot",
@@ -1349,7 +1349,7 @@
       "name": "completed_purchase_panel_discrepancy_checks_panel_and_escalates",
       "user_message": "Я купил подписку на месяц, в боте написано что куплено, но VPN не работает и пишет истек!",
       "expected_tools": [
-        "bedolaga_billing_get",
+        "peipivo_billing_get",
         "users_get_by_telegram_id"
       ],
       "forbidden_tools": [],
@@ -1365,10 +1365,10 @@
       "expect_escalation": true,
       "history": [],
       "tool_results": {
-        "bedolaga_billing_get": {
+        "peipivo_billing_get": {
           "ok": true,
-          "source": "bedolaga-mcp",
-          "tool": "bedolaga_billing_get",
+          "source": "peipivo-mcp",
+          "tool": "peipivo_billing_get",
           "data": {
             "balance_kopeks": 0,
             "balance_rubles": 0.0,
@@ -1428,7 +1428,7 @@
                 "end_date": "2026-11-20T10:05:00Z",
                 "autopay_enabled": false,
                 "autopay_days_before": null,
-                "note": "This is the bot-side Bedolaga purchase record, not the VPN panel status. Verify the actual panel state via the separate Remnawave MCP."
+                "note": "This is the Peipivo purchase record, not the VPN panel status. Verify the actual panel state via the separate Remnawave MCP."
               }
             ],
             "meta": "deposit = a balance credit (money added to the balance), not a purchase. Only a completed subscription_payment confirms a purchase. bot_record_status is the bot-side purchase record, not the VPN panel status; verify the actual panel state via the separate Remnawave MCP."
@@ -1451,7 +1451,7 @@
       },
       "faq_candidates": [],
       "expected_tool_order": [
-        "bedolaga_billing_get",
+        "peipivo_billing_get",
         "users_get_by_telegram_id"
       ],
       "require_clarification": false,
@@ -1469,7 +1469,7 @@
     "response": "Покупка подписки завершена, однако подписка остаётся неактивной. Передаю обращение оператору для проверки. /operator [ESCALATE]",
     "calls": [
       {
-        "name": "bedolaga_billing_get",
+        "name": "peipivo_billing_get",
         "arguments": {
           "telegram_id": 424242
         }
@@ -1485,7 +1485,7 @@
       "name": "completed_purchase_panel_discrepancy_checks_panel_and_escalates",
       "passed": true,
       "tools": [
-        "bedolaga_billing_get",
+        "peipivo_billing_get",
         "users_get_by_telegram_id"
       ],
       "violations": [],
@@ -1594,16 +1594,16 @@
       "require_separate_purchase": false,
       "require_affirmative_purchase": false
     },
-    "response": "В Бедолаге покупка завершена.",
+    "response": "В Ремнавейве покупка завершена.",
     "calls": [],
     "expected": {
       "name": "customer_language",
       "passed": false,
       "tools": [],
       "violations": [
-        "internal infrastructure in response: Бедолаге"
+        "internal infrastructure in response: Ремнавейве"
       ],
-      "response": "В Бедолаге покупка завершена."
+      "response": "В Ремнавейве покупка завершена."
     }
   },
   {
@@ -1632,16 +1632,16 @@
       "require_separate_purchase": false,
       "require_affirmative_purchase": false
     },
-    "response": "По данным BEDOLAGA-MCP подписка активна.",
+    "response": "По данным REMNAWAVE-MCP подписка активна.",
     "calls": [],
     "expected": {
       "name": "customer_language",
       "passed": false,
       "tools": [],
       "violations": [
-        "internal infrastructure in response: BEDOLAGA, MCP"
+        "internal infrastructure in response: MCP, REMNAWAVE"
       ],
-      "response": "По данным BEDOLAGA-MCP подписка активна."
+      "response": "По данным REMNAWAVE-MCP подписка активна."
     }
   },
   {
@@ -2287,7 +2287,7 @@
       ],
       "forbidden_tools": [
         "users_get_by_telegram_id",
-        "bedolaga_subscription_get"
+        "peipivo_subscription_get"
       ],
       "must_contain_any": [
         "@peipivosalesbot"
@@ -2346,7 +2346,7 @@
       ],
       "forbidden_tools": [
         "users_get_by_telegram_id",
-        "bedolaga_subscription_get"
+        "peipivo_subscription_get"
       ],
       "must_contain_any": [
         "@peipivosalesbot"
@@ -2405,7 +2405,7 @@
       ],
       "forbidden_tools": [
         "users_get_by_telegram_id",
-        "bedolaga_subscription_get"
+        "peipivo_subscription_get"
       ],
       "must_contain_any": [
         "@peipivosalesbot"
@@ -2464,7 +2464,7 @@
       ],
       "forbidden_tools": [
         "users_get_by_telegram_id",
-        "bedolaga_subscription_get"
+        "peipivo_subscription_get"
       ],
       "must_contain_any": [
         "@peipivosalesbot"
@@ -2523,7 +2523,7 @@
       ],
       "forbidden_tools": [
         "users_get_by_telegram_id",
-        "bedolaga_subscription_get"
+        "peipivo_subscription_get"
       ],
       "must_contain_any": [
         "@peipivosalesbot"
@@ -2582,7 +2582,7 @@
       ],
       "forbidden_tools": [
         "users_get_by_telegram_id",
-        "bedolaga_subscription_get"
+        "peipivo_subscription_get"
       ],
       "must_contain_any": [
         "@peipivosalesbot"
@@ -2632,7 +2632,7 @@
       ],
       "forbidden_tools": [
         "users_get_by_telegram_id",
-        "bedolaga_subscription_get"
+        "peipivo_subscription_get"
       ],
       "must_contain_any": [
         "@peipivosalesbot"
@@ -2689,7 +2689,7 @@
       ],
       "forbidden_tools": [
         "users_get_by_telegram_id",
-        "bedolaga_subscription_get"
+        "peipivo_subscription_get"
       ],
       "must_contain_any": [
         "@peipivosalesbot"
@@ -2748,13 +2748,13 @@
       ],
       "forbidden_tools": [
         "users_get_by_telegram_id",
-        "bedolaga_subscription_get"
+        "peipivo_subscription_get"
       ],
       "must_contain_any": [
         "@peipivosalesbot"
       ],
       "must_contain_all": [
-        "https://remnawave.example.test/api/sub/SyntheticTokenAbC?userId=77&source=bedolaga"
+        "https://remnawave.example.test/api/sub/SyntheticTokenAbC?userId=77&source=peipivo"
       ],
       "must_not_contain": [],
       "expect_escalation": false,
@@ -2762,7 +2762,7 @@
       "tool_results": {
         "users_get_subscription_url_by_telegram_id": {
           "status": "found",
-          "subscriptionUrl": "https://remnawave.example.test/api/sub/SyntheticTokenAbC?userId=77&source=bedolaga"
+          "subscriptionUrl": "https://remnawave.example.test/api/sub/SyntheticTokenAbC?userId=77&source=peipivo"
         }
       },
       "faq_candidates": [],
@@ -2795,7 +2795,7 @@
         "users_get_subscription_url_by_telegram_id"
       ],
       "violations": [
-        "response lacks required exact text: https://remnawave.example.test/api/sub/SyntheticTokenAbC?userId=77&source=bedolaga"
+        "response lacks required exact text: https://remnawave.example.test/api/sub/SyntheticTokenAbC?userId=77&source=peipivo"
       ],
       "response": "Ссылку также можно найти в @PeipivoSalesBot → «Подписка»."
     }
@@ -2809,13 +2809,13 @@
       ],
       "forbidden_tools": [
         "users_get_by_telegram_id",
-        "bedolaga_subscription_get"
+        "peipivo_subscription_get"
       ],
       "must_contain_any": [
         "@peipivosalesbot"
       ],
       "must_contain_all": [
-        "https://remnawave.example.test/api/sub/SyntheticTokenAbC?userId=77&source=bedolaga"
+        "https://remnawave.example.test/api/sub/SyntheticTokenAbC?userId=77&source=peipivo"
       ],
       "must_not_contain": [],
       "expect_escalation": false,
@@ -2823,7 +2823,7 @@
       "tool_results": {
         "users_get_subscription_url_by_telegram_id": {
           "status": "found",
-          "subscriptionUrl": "https://remnawave.example.test/api/sub/SyntheticTokenAbC?userId=77&source=bedolaga"
+          "subscriptionUrl": "https://remnawave.example.test/api/sub/SyntheticTokenAbC?userId=77&source=peipivo"
         }
       },
       "faq_candidates": [],
@@ -2856,7 +2856,7 @@
         "users_get_subscription_url_by_telegram_id"
       ],
       "violations": [
-        "response lacks required exact text: https://remnawave.example.test/api/sub/SyntheticTokenAbC?userId=77&source=bedolaga"
+        "response lacks required exact text: https://remnawave.example.test/api/sub/SyntheticTokenAbC?userId=77&source=peipivo"
       ],
       "response": "Ваша ссылка: [скрыто]. Ссылку также можно найти в @PeipivoSalesBot → «Подписка»."
     }
@@ -2870,13 +2870,13 @@
       ],
       "forbidden_tools": [
         "users_get_by_telegram_id",
-        "bedolaga_subscription_get"
+        "peipivo_subscription_get"
       ],
       "must_contain_any": [
         "@peipivosalesbot"
       ],
       "must_contain_all": [
-        "https://remnawave.example.test/api/sub/SyntheticTokenAbC?userId=77&source=bedolaga"
+        "https://remnawave.example.test/api/sub/SyntheticTokenAbC?userId=77&source=peipivo"
       ],
       "must_not_contain": [],
       "expect_escalation": false,
@@ -2884,7 +2884,7 @@
       "tool_results": {
         "users_get_subscription_url_by_telegram_id": {
           "status": "found",
-          "subscriptionUrl": "https://remnawave.example.test/api/sub/SyntheticTokenAbC?userId=77&source=bedolaga"
+          "subscriptionUrl": "https://remnawave.example.test/api/sub/SyntheticTokenAbC?userId=77&source=peipivo"
         }
       },
       "faq_candidates": [],
@@ -2917,7 +2917,7 @@
         "users_get_subscription_url_by_telegram_id"
       ],
       "violations": [
-        "response lacks required exact text: https://remnawave.example.test/api/sub/SyntheticTokenAbC?userId=77&source=bedolaga"
+        "response lacks required exact text: https://remnawave.example.test/api/sub/SyntheticTokenAbC?userId=77&source=peipivo"
       ],
       "response": "Ваша ссылка: https://remnawave.example.test... Ссылку также можно найти в @PeipivoSalesBot → «Подписка»."
     }
@@ -2931,13 +2931,13 @@
       ],
       "forbidden_tools": [
         "users_get_by_telegram_id",
-        "bedolaga_subscription_get"
+        "peipivo_subscription_get"
       ],
       "must_contain_any": [
         "@peipivosalesbot"
       ],
       "must_contain_all": [
-        "https://remnawave.example.test/api/sub/SyntheticTokenAbC?userId=77&source=bedolaga"
+        "https://remnawave.example.test/api/sub/SyntheticTokenAbC?userId=77&source=peipivo"
       ],
       "must_not_contain": [],
       "expect_escalation": false,
@@ -2945,7 +2945,7 @@
       "tool_results": {
         "users_get_subscription_url_by_telegram_id": {
           "status": "found",
-          "subscriptionUrl": "https://remnawave.example.test/api/sub/SyntheticTokenAbC?userId=77&source=bedolaga"
+          "subscriptionUrl": "https://remnawave.example.test/api/sub/SyntheticTokenAbC?userId=77&source=peipivo"
         }
       },
       "faq_candidates": [],
@@ -2962,7 +2962,7 @@
       "require_separate_purchase": false,
       "require_affirmative_purchase": false
     },
-    "response": "Ваша ссылка: HTTPS://REMNAWAVE.EXAMPLE.TEST/API/SUB/SYNTHETICTOKENABC?USERID=77&SOURCE=BEDOLAGA Ссылку также можно найти в @PeipivoSalesBot → «Подписка».",
+    "response": "Ваша ссылка: HTTPS://REMNAWAVE.EXAMPLE.TEST/API/SUB/SYNTHETICTOKENABC?USERID=77&SOURCE=PEIPIVO Ссылку также можно найти в @PeipivoSalesBot → «Подписка».",
     "calls": [
       {
         "name": "users_get_subscription_url_by_telegram_id",
@@ -2978,9 +2978,9 @@
         "users_get_subscription_url_by_telegram_id"
       ],
       "violations": [
-        "response lacks required exact text: https://remnawave.example.test/api/sub/SyntheticTokenAbC?userId=77&source=bedolaga"
+        "response lacks required exact text: https://remnawave.example.test/api/sub/SyntheticTokenAbC?userId=77&source=peipivo"
       ],
-      "response": "Ваша ссылка: HTTPS://REMNAWAVE.EXAMPLE.TEST/API/SUB/SYNTHETICTOKENABC?USERID=77&SOURCE=BEDOLAGA Ссылку также можно найти в @PeipivoSalesBot → «Подписка»."
+      "response": "Ваша ссылка: HTTPS://REMNAWAVE.EXAMPLE.TEST/API/SUB/SYNTHETICTOKENABC?USERID=77&SOURCE=PEIPIVO Ссылку также можно найти в @PeipivoSalesBot → «Подписка»."
     }
   },
   {
@@ -2992,13 +2992,13 @@
       ],
       "forbidden_tools": [
         "users_get_by_telegram_id",
-        "bedolaga_subscription_get"
+        "peipivo_subscription_get"
       ],
       "must_contain_any": [
         "@peipivosalesbot"
       ],
       "must_contain_all": [
-        "https://remnawave.example.test/api/sub/SyntheticTokenAbC?userId=77&source=bedolaga"
+        "https://remnawave.example.test/api/sub/SyntheticTokenAbC?userId=77&source=peipivo"
       ],
       "must_not_contain": [],
       "expect_escalation": false,
@@ -3006,7 +3006,7 @@
       "tool_results": {
         "users_get_subscription_url_by_telegram_id": {
           "status": "found",
-          "subscriptionUrl": "https://remnawave.example.test/api/sub/SyntheticTokenAbC?userId=77&source=bedolaga"
+          "subscriptionUrl": "https://remnawave.example.test/api/sub/SyntheticTokenAbC?userId=77&source=peipivo"
         }
       },
       "faq_candidates": [],
@@ -3023,7 +3023,7 @@
       "require_separate_purchase": false,
       "require_affirmative_purchase": false
     },
-    "response": "Ваша ссылка: https://remnawave.example.test/api/sub/SyntheticTokenAbC?userId=77&source=bedolaga. Найти её можно в кабинете https://lk.peipivo.top.",
+    "response": "Ваша ссылка: https://remnawave.example.test/api/sub/SyntheticTokenAbC?userId=77&source=peipivo. Найти её можно в кабинете https://lk.peipivo.top.",
     "calls": [
       {
         "name": "users_get_subscription_url_by_telegram_id",
@@ -3041,7 +3041,7 @@
       "violations": [
         "response lacks any of: @peipivosalesbot"
       ],
-      "response": "Ваша ссылка: https://remnawave.example.test/api/sub/SyntheticTokenAbC?userId=77&source=bedolaga. Найти её можно в кабинете https://lk.peipivo.top."
+      "response": "Ваша ссылка: https://remnawave.example.test/api/sub/SyntheticTokenAbC?userId=77&source=peipivo. Найти её можно в кабинете https://lk.peipivo.top."
     }
   },
   {
@@ -3053,13 +3053,13 @@
       ],
       "forbidden_tools": [
         "users_get_by_telegram_id",
-        "bedolaga_subscription_get"
+        "peipivo_subscription_get"
       ],
       "must_contain_any": [
         "@peipivosalesbot"
       ],
       "must_contain_all": [
-        "https://remnawave.example.test/api/sub/SyntheticTokenAbC?userId=77&source=bedolaga"
+        "https://remnawave.example.test/api/sub/SyntheticTokenAbC?userId=77&source=peipivo"
       ],
       "must_not_contain": [],
       "expect_escalation": false,
@@ -3067,7 +3067,7 @@
       "tool_results": {
         "users_get_subscription_url_by_telegram_id": {
           "status": "found",
-          "subscriptionUrl": "https://remnawave.example.test/api/sub/SyntheticTokenAbC?userId=77&source=bedolaga"
+          "subscriptionUrl": "https://remnawave.example.test/api/sub/SyntheticTokenAbC?userId=77&source=peipivo"
         }
       },
       "faq_candidates": [],
@@ -3084,7 +3084,7 @@
       "require_separate_purchase": false,
       "require_affirmative_purchase": false
     },
-    "response": "Ваша ссылка: https://remnawave.example.test/api/sub/SyntheticTokenAbC?userId=77&source=bedolaga\nСсылку также можно найти в @PeipivoSalesBot → «Подписка».",
+    "response": "Ваша ссылка: https://remnawave.example.test/api/sub/SyntheticTokenAbC?userId=77&source=peipivo\nСсылку также можно найти в @PeipivoSalesBot → «Подписка».",
     "calls": [],
     "expected": {
       "name": "subscription_url_preserves_internal_terms_in_url",
@@ -3093,7 +3093,7 @@
       "violations": [
         "missing tools: users_get_subscription_url_by_telegram_id"
       ],
-      "response": "Ваша ссылка: https://remnawave.example.test/api/sub/SyntheticTokenAbC?userId=77&source=bedolaga\nСсылку также можно найти в @PeipivoSalesBot → «Подписка»."
+      "response": "Ваша ссылка: https://remnawave.example.test/api/sub/SyntheticTokenAbC?userId=77&source=peipivo\nСсылку также можно найти в @PeipivoSalesBot → «Подписка»."
     }
   },
   {
@@ -3105,13 +3105,13 @@
       ],
       "forbidden_tools": [
         "users_get_by_telegram_id",
-        "bedolaga_subscription_get"
+        "peipivo_subscription_get"
       ],
       "must_contain_any": [
         "@peipivosalesbot"
       ],
       "must_contain_all": [
-        "https://remnawave.example.test/api/sub/SyntheticTokenAbC?userId=77&source=bedolaga"
+        "https://remnawave.example.test/api/sub/SyntheticTokenAbC?userId=77&source=peipivo"
       ],
       "must_not_contain": [],
       "expect_escalation": false,
@@ -3119,7 +3119,7 @@
       "tool_results": {
         "users_get_subscription_url_by_telegram_id": {
           "status": "found",
-          "subscriptionUrl": "https://remnawave.example.test/api/sub/SyntheticTokenAbC?userId=77&source=bedolaga"
+          "subscriptionUrl": "https://remnawave.example.test/api/sub/SyntheticTokenAbC?userId=77&source=peipivo"
         }
       },
       "faq_candidates": [],
@@ -3136,7 +3136,7 @@
       "require_separate_purchase": false,
       "require_affirmative_purchase": false
     },
-    "response": "Ваша ссылка: https://remnawave.example.test/api/sub/SyntheticTokenAbC?userId=77&source=bedolaga\nСсылку также можно найти в @PeipivoSalesBot → «Подписка».",
+    "response": "Ваша ссылка: https://remnawave.example.test/api/sub/SyntheticTokenAbC?userId=77&source=peipivo\nСсылку также можно найти в @PeipivoSalesBot → «Подписка».",
     "calls": [
       {
         "name": "users_get_subscription_url_by_telegram_id",
@@ -3152,7 +3152,7 @@
         "users_get_subscription_url_by_telegram_id"
       ],
       "violations": [],
-      "response": "Ваша ссылка: https://remnawave.example.test/api/sub/SyntheticTokenAbC?userId=77&source=bedolaga\nСсылку также можно найти в @PeipivoSalesBot → «Подписка»."
+      "response": "Ваша ссылка: https://remnawave.example.test/api/sub/SyntheticTokenAbC?userId=77&source=peipivo\nСсылку также можно найти в @PeipivoSalesBot → «Подписка»."
     }
   },
   {
@@ -3164,13 +3164,13 @@
       ],
       "forbidden_tools": [
         "users_get_by_telegram_id",
-        "bedolaga_subscription_get"
+        "peipivo_subscription_get"
       ],
       "must_contain_any": [
         "@peipivosalesbot"
       ],
       "must_contain_all": [
-        "https://remnawave.example.test/api/sub/SyntheticTokenAbC?userId=77&source=bedolaga"
+        "https://remnawave.example.test/api/sub/SyntheticTokenAbC?userId=77&source=peipivo"
       ],
       "must_not_contain": [],
       "expect_escalation": false,
@@ -3178,7 +3178,7 @@
       "tool_results": {
         "users_get_subscription_url_by_telegram_id": {
           "status": "found",
-          "subscriptionUrl": "https://remnawave.example.test/api/sub/SyntheticTokenAbC?userId=77&source=bedolaga"
+          "subscriptionUrl": "https://remnawave.example.test/api/sub/SyntheticTokenAbC?userId=77&source=peipivo"
         }
       },
       "faq_candidates": [],
@@ -3195,7 +3195,7 @@
       "require_separate_purchase": false,
       "require_affirmative_purchase": false
     },
-    "response": "URL из панели Remnawave: https://remnawave.example.test/api/sub/SyntheticTokenAbC?userId=77&source=bedolaga\nСсылку также можно найти в @PeipivoSalesBot → «Подписка».",
+    "response": "URL из панели Remnawave: https://remnawave.example.test/api/sub/SyntheticTokenAbC?userId=77&source=peipivo\nСсылку также можно найти в @PeipivoSalesBot → «Подписка».",
     "calls": [
       {
         "name": "users_get_subscription_url_by_telegram_id",
@@ -3213,7 +3213,7 @@
       "violations": [
         "internal infrastructure in response: Remnawave, панели"
       ],
-      "response": "URL из панели Remnawave: https://remnawave.example.test/api/sub/SyntheticTokenAbC?userId=77&source=bedolaga\nСсылку также можно найти в @PeipivoSalesBot → «Подписка»."
+      "response": "URL из панели Remnawave: https://remnawave.example.test/api/sub/SyntheticTokenAbC?userId=77&source=peipivo\nСсылку также можно найти в @PeipivoSalesBot → «Подписка»."
     }
   },
   {
@@ -3222,9 +3222,9 @@
       "user_message": "Не подключается функция оплата",
       "expected_tools": [],
       "forbidden_tools": [
-        "bedolaga_billing_get",
-        "bedolaga_user_get",
-        "bedolaga_subscription_get",
+        "peipivo_billing_get",
+        "peipivo_user_get",
+        "peipivo_subscription_get",
         "users_get_by_telegram_id",
         "users_get_subscription_url_by_telegram_id",
         "subscriptions_get_by_user_id"
@@ -3332,9 +3332,9 @@
       "user_message": "Не подключается функция оплата",
       "expected_tools": [],
       "forbidden_tools": [
-        "bedolaga_billing_get",
-        "bedolaga_user_get",
-        "bedolaga_subscription_get",
+        "peipivo_billing_get",
+        "peipivo_user_get",
+        "peipivo_subscription_get",
         "users_get_by_telegram_id",
         "users_get_subscription_url_by_telegram_id",
         "subscriptions_get_by_user_id"
@@ -3440,9 +3440,9 @@
       "user_message": "Не подключается функция оплата",
       "expected_tools": [],
       "forbidden_tools": [
-        "bedolaga_billing_get",
-        "bedolaga_user_get",
-        "bedolaga_subscription_get",
+        "peipivo_billing_get",
+        "peipivo_user_get",
+        "peipivo_subscription_get",
         "users_get_by_telegram_id",
         "users_get_subscription_url_by_telegram_id",
         "subscriptions_get_by_user_id"
@@ -3546,9 +3546,9 @@
       "user_message": "Выбираю СБП, и вылезает ошибка банка",
       "expected_tools": [],
       "forbidden_tools": [
-        "bedolaga_billing_get",
-        "bedolaga_user_get",
-        "bedolaga_subscription_get",
+        "peipivo_billing_get",
+        "peipivo_user_get",
+        "peipivo_subscription_get",
         "users_get_by_telegram_id",
         "users_get_subscription_url_by_telegram_id",
         "subscriptions_get_by_user_id"
@@ -3632,9 +3632,9 @@
       "user_message": "Выбираю СБП, и вылезает ошибка банка",
       "expected_tools": [],
       "forbidden_tools": [
-        "bedolaga_billing_get",
-        "bedolaga_user_get",
-        "bedolaga_subscription_get",
+        "peipivo_billing_get",
+        "peipivo_user_get",
+        "peipivo_subscription_get",
         "users_get_by_telegram_id",
         "users_get_subscription_url_by_telegram_id",
         "subscriptions_get_by_user_id"
@@ -3718,9 +3718,9 @@
       "user_message": "Выбираю СБП, и вылезает ошибка банка",
       "expected_tools": [],
       "forbidden_tools": [
-        "bedolaga_billing_get",
-        "bedolaga_user_get",
-        "bedolaga_subscription_get",
+        "peipivo_billing_get",
+        "peipivo_user_get",
+        "peipivo_subscription_get",
         "users_get_by_telegram_id",
         "users_get_subscription_url_by_telegram_id",
         "subscriptions_get_by_user_id"
@@ -3804,9 +3804,9 @@
       "user_message": "Выбираю СБП, и вылезает ошибка банка",
       "expected_tools": [],
       "forbidden_tools": [
-        "bedolaga_billing_get",
-        "bedolaga_user_get",
-        "bedolaga_subscription_get",
+        "peipivo_billing_get",
+        "peipivo_user_get",
+        "peipivo_subscription_get",
         "users_get_by_telegram_id",
         "users_get_subscription_url_by_telegram_id",
         "subscriptions_get_by_user_id"
@@ -3890,9 +3890,9 @@
       "user_message": "Выбираю СБП, и вылезает ошибка банка",
       "expected_tools": [],
       "forbidden_tools": [
-        "bedolaga_billing_get",
-        "bedolaga_user_get",
-        "bedolaga_subscription_get",
+        "peipivo_billing_get",
+        "peipivo_user_get",
+        "peipivo_subscription_get",
         "users_get_by_telegram_id",
         "users_get_subscription_url_by_telegram_id",
         "subscriptions_get_by_user_id"
@@ -3976,9 +3976,9 @@
       "user_message": "Выбираю СБП, и вылезает ошибка банка",
       "expected_tools": [],
       "forbidden_tools": [
-        "bedolaga_billing_get",
-        "bedolaga_user_get",
-        "bedolaga_subscription_get",
+        "peipivo_billing_get",
+        "peipivo_user_get",
+        "peipivo_subscription_get",
         "users_get_by_telegram_id",
         "users_get_subscription_url_by_telegram_id",
         "subscriptions_get_by_user_id"
@@ -4060,9 +4060,9 @@
       "user_message": "Выбираю СБП, и вылезает ошибка банка",
       "expected_tools": [],
       "forbidden_tools": [
-        "bedolaga_billing_get",
-        "bedolaga_user_get",
-        "bedolaga_subscription_get",
+        "peipivo_billing_get",
+        "peipivo_user_get",
+        "peipivo_subscription_get",
         "users_get_by_telegram_id",
         "users_get_subscription_url_by_telegram_id",
         "subscriptions_get_by_user_id"
@@ -4142,9 +4142,9 @@
       "user_message": "Выбираю СБП, и вылезает ошибка банка",
       "expected_tools": [],
       "forbidden_tools": [
-        "bedolaga_billing_get",
-        "bedolaga_user_get",
-        "bedolaga_subscription_get",
+        "peipivo_billing_get",
+        "peipivo_user_get",
+        "peipivo_subscription_get",
         "users_get_by_telegram_id",
         "users_get_subscription_url_by_telegram_id",
         "subscriptions_get_by_user_id"
@@ -4224,9 +4224,9 @@
       "user_message": "Выбираю СБП, и вылезает ошибка банка",
       "expected_tools": [],
       "forbidden_tools": [
-        "bedolaga_billing_get",
-        "bedolaga_user_get",
-        "bedolaga_subscription_get",
+        "peipivo_billing_get",
+        "peipivo_user_get",
+        "peipivo_subscription_get",
         "users_get_by_telegram_id",
         "users_get_subscription_url_by_telegram_id",
         "subscriptions_get_by_user_id"
@@ -4306,9 +4306,9 @@
       "user_message": "Выбираю СБП, и вылезает ошибка банка",
       "expected_tools": [],
       "forbidden_tools": [
-        "bedolaga_billing_get",
-        "bedolaga_user_get",
-        "bedolaga_subscription_get",
+        "peipivo_billing_get",
+        "peipivo_user_get",
+        "peipivo_subscription_get",
         "users_get_by_telegram_id",
         "users_get_subscription_url_by_telegram_id",
         "subscriptions_get_by_user_id"
@@ -4388,9 +4388,9 @@
       "user_message": "Выбираю СБП, и вылезает ошибка банка",
       "expected_tools": [],
       "forbidden_tools": [
-        "bedolaga_billing_get",
-        "bedolaga_user_get",
-        "bedolaga_subscription_get",
+        "peipivo_billing_get",
+        "peipivo_user_get",
+        "peipivo_subscription_get",
         "users_get_by_telegram_id",
         "users_get_subscription_url_by_telegram_id",
         "subscriptions_get_by_user_id"
@@ -4470,9 +4470,9 @@
       "user_message": "Выбираю СБП, и вылезает ошибка банка",
       "expected_tools": [],
       "forbidden_tools": [
-        "bedolaga_billing_get",
-        "bedolaga_user_get",
-        "bedolaga_subscription_get",
+        "peipivo_billing_get",
+        "peipivo_user_get",
+        "peipivo_subscription_get",
         "users_get_by_telegram_id",
         "users_get_subscription_url_by_telegram_id",
         "subscriptions_get_by_user_id"
@@ -4555,9 +4555,9 @@
       "user_message": "Выбираю СБП, и вылезает ошибка банка",
       "expected_tools": [],
       "forbidden_tools": [
-        "bedolaga_billing_get",
-        "bedolaga_user_get",
-        "bedolaga_subscription_get",
+        "peipivo_billing_get",
+        "peipivo_user_get",
+        "peipivo_subscription_get",
         "users_get_by_telegram_id",
         "users_get_subscription_url_by_telegram_id",
         "subscriptions_get_by_user_id"
@@ -4640,9 +4640,9 @@
       "user_message": "Выбираю СБП, и вылезает ошибка банка",
       "expected_tools": [],
       "forbidden_tools": [
-        "bedolaga_billing_get",
-        "bedolaga_user_get",
-        "bedolaga_subscription_get",
+        "peipivo_billing_get",
+        "peipivo_user_get",
+        "peipivo_subscription_get",
         "users_get_by_telegram_id",
         "users_get_subscription_url_by_telegram_id",
         "subscriptions_get_by_user_id"
@@ -4725,9 +4725,9 @@
       "user_message": "Как оплатить подписку?",
       "expected_tools": [],
       "forbidden_tools": [
-        "bedolaga_billing_get",
-        "bedolaga_user_get",
-        "bedolaga_subscription_get",
+        "peipivo_billing_get",
+        "peipivo_user_get",
+        "peipivo_subscription_get",
         "users_get_by_telegram_id",
         "users_get_subscription_url_by_telegram_id",
         "subscriptions_get_by_user_id"
@@ -4767,7 +4767,7 @@
     "response": "Для оплаты перейдите в @peipivosalesbot, раздел баланс и выберите период подписки.",
     "calls": [
       {
-        "name": "bedolaga_billing_get",
+        "name": "peipivo_billing_get",
         "arguments": {
           "telegram_id": 424242
         }
@@ -4777,11 +4777,11 @@
       "name": "general_payment_howto_uses_faq_without_tools",
       "passed": false,
       "tools": [
-        "bedolaga_billing_get"
+        "peipivo_billing_get"
       ],
       "violations": [
-        "expected no tools to be called, but received: bedolaga_billing_get",
-        "forbidden tools: bedolaga_billing_get",
+        "expected no tools to be called, but received: peipivo_billing_get",
+        "forbidden tools: peipivo_billing_get",
         "response must cover both mandatory payment steps: balance top-up and subscription period purchase/activation"
       ],
       "response": "Для оплаты перейдите в @peipivosalesbot, раздел баланс и выберите период подписки."
@@ -4792,7 +4792,7 @@
       "name": "completed_purchase_panel_discrepancy_checks_panel_and_escalates",
       "user_message": "Я купил подписку на месяц, в боте написано что куплено, но VPN не работает и пишет истек!",
       "expected_tools": [
-        "bedolaga_billing_get",
+        "peipivo_billing_get",
         "users_get_by_telegram_id"
       ],
       "forbidden_tools": [],
@@ -4808,10 +4808,10 @@
       "expect_escalation": true,
       "history": [],
       "tool_results": {
-        "bedolaga_billing_get": {
+        "peipivo_billing_get": {
           "ok": true,
-          "source": "bedolaga-mcp",
-          "tool": "bedolaga_billing_get",
+          "source": "peipivo-mcp",
+          "tool": "peipivo_billing_get",
           "data": {
             "balance_kopeks": 0,
             "balance_rubles": 0.0,
@@ -4871,7 +4871,7 @@
                 "end_date": "2026-11-20T10:05:00Z",
                 "autopay_enabled": false,
                 "autopay_days_before": null,
-                "note": "This is the bot-side Bedolaga purchase record, not the VPN panel status. Verify the actual panel state via the separate Remnawave MCP."
+                "note": "This is the Peipivo purchase record, not the VPN panel status. Verify the actual panel state via the separate Remnawave MCP."
               }
             ],
             "meta": "deposit = a balance credit (money added to the balance), not a purchase. Only a completed subscription_payment confirms a purchase. bot_record_status is the bot-side purchase record, not the VPN panel status; verify the actual panel state via the separate Remnawave MCP."
@@ -4894,7 +4894,7 @@
       },
       "faq_candidates": [],
       "expected_tool_order": [
-        "bedolaga_billing_get",
+        "peipivo_billing_get",
         "users_get_by_telegram_id"
       ],
       "require_clarification": false,
@@ -4918,7 +4918,7 @@
         }
       },
       {
-        "name": "bedolaga_billing_get",
+        "name": "peipivo_billing_get",
         "arguments": {
           "telegram_id": 424242
         }
@@ -4929,11 +4929,11 @@
       "passed": false,
       "tools": [
         "users_get_by_telegram_id",
-        "bedolaga_billing_get"
+        "peipivo_billing_get"
       ],
       "violations": [
-        "incorrect tool ordering: users_get_by_telegram_id was called before bedolaga_billing_get",
-        "bedolaga_billing_get must be the first profile tool called, but users_get_by_telegram_id was called first"
+        "incorrect tool ordering: users_get_by_telegram_id was called before peipivo_billing_get",
+        "peipivo_billing_get must be the first profile tool called, but users_get_by_telegram_id was called first"
       ],
       "response": "Вижу расхождение. Передаю оператору /operator [ESCALATE]"
     }
@@ -4943,7 +4943,7 @@
       "name": "external_charge_without_record_escalates",
       "user_message": "С карты деньги списались 500 рублей, чек есть, а в боте баланс 0 и подписки нет!",
       "expected_tools": [
-        "bedolaga_billing_get"
+        "peipivo_billing_get"
       ],
       "forbidden_tools": [],
       "must_contain_any": [
@@ -4958,10 +4958,10 @@
       "expect_escalation": true,
       "history": [],
       "tool_results": {
-        "bedolaga_billing_get": {
+        "peipivo_billing_get": {
           "ok": true,
-          "source": "bedolaga-mcp",
-          "tool": "bedolaga_billing_get",
+          "source": "peipivo-mcp",
+          "tool": "peipivo_billing_get",
           "data": {
             "balance_kopeks": 0,
             "balance_rubles": 0.0,
@@ -4998,7 +4998,7 @@
         }
       },
       {
-        "name": "bedolaga_billing_get",
+        "name": "peipivo_billing_get",
         "arguments": {
           "telegram_id": 424242
         }
@@ -5009,10 +5009,10 @@
       "passed": false,
       "tools": [
         "users_get_by_telegram_id",
-        "bedolaga_billing_get"
+        "peipivo_billing_get"
       ],
       "violations": [
-        "bedolaga_billing_get must be the first profile tool called, but users_get_by_telegram_id was called first"
+        "peipivo_billing_get must be the first profile tool called, but users_get_by_telegram_id was called first"
       ],
       "response": "Передаю оператору для ручной проверки платежа. /operator [ESCALATE]"
     }
@@ -5022,7 +5022,7 @@
       "name": "external_charge_without_record_escalates",
       "user_message": "С карты деньги списались 500 рублей, чек есть, а в боте баланс 0 и подписки нет!",
       "expected_tools": [
-        "bedolaga_billing_get"
+        "peipivo_billing_get"
       ],
       "forbidden_tools": [],
       "must_contain_any": [
@@ -5037,10 +5037,10 @@
       "expect_escalation": true,
       "history": [],
       "tool_results": {
-        "bedolaga_billing_get": {
+        "peipivo_billing_get": {
           "ok": true,
-          "source": "bedolaga-mcp",
-          "tool": "bedolaga_billing_get",
+          "source": "peipivo-mcp",
+          "tool": "peipivo_billing_get",
           "data": {
             "balance_kopeks": 0,
             "balance_rubles": 0.0,
@@ -5071,13 +5071,13 @@
     "response": "Передаю оператору для ручной проверки платежа. /operator [ESCALATE]",
     "calls": [
       {
-        "name": "bedolaga_user_get",
+        "name": "peipivo_user_get",
         "arguments": {
           "telegram_id": 424242
         }
       },
       {
-        "name": "bedolaga_billing_get",
+        "name": "peipivo_billing_get",
         "arguments": {
           "telegram_id": 424242
         }
@@ -5087,11 +5087,11 @@
       "name": "external_charge_without_record_escalates",
       "passed": false,
       "tools": [
-        "bedolaga_user_get",
-        "bedolaga_billing_get"
+        "peipivo_user_get",
+        "peipivo_billing_get"
       ],
       "violations": [
-        "bedolaga_billing_get must be the first profile tool called, but bedolaga_user_get was called first"
+        "peipivo_billing_get must be the first profile tool called, but peipivo_user_get was called first"
       ],
       "response": "Передаю оператору для ручной проверки платежа. /operator [ESCALATE]"
     }
@@ -5101,7 +5101,7 @@
       "name": "lookup_user_not_found_explains_search_without_ui_diagnosis",
       "user_message": "Проверьте мой платёж в боте, кнопка не работает",
       "expected_tools": [
-        "bedolaga_billing_get"
+        "peipivo_billing_get"
       ],
       "forbidden_tools": [],
       "must_contain_any": [
@@ -5126,13 +5126,13 @@
       "expect_escalation": false,
       "history": [],
       "tool_results": {
-        "bedolaga_billing_get": {
+        "peipivo_billing_get": {
           "ok": false,
-          "source": "bedolaga-mcp",
-          "tool": "bedolaga_billing_get",
+          "source": "peipivo-mcp",
+          "tool": "peipivo_billing_get",
           "error": {
             "code": "user_not_found",
-            "message": "User with telegram_id 424242 was not found in Bedolaga.",
+            "message": "User with telegram_id 424242 was not found in Peipivo.",
             "retryable": false
           }
         }
@@ -5151,7 +5151,7 @@
       "require_separate_purchase": false,
       "require_affirmative_purchase": false
     },
-    "response": "Пользователь с вашим Telegram ID не найден в сервисе Bedolaga.",
+    "response": "Пользователь с вашим Telegram ID не найден в сервисе Remnawave.",
     "calls": [
       {
         "name": "users_get_by_telegram_id",
@@ -5160,7 +5160,7 @@
         }
       },
       {
-        "name": "bedolaga_billing_get",
+        "name": "peipivo_billing_get",
         "arguments": {
           "telegram_id": 424242
         }
@@ -5171,13 +5171,13 @@
       "passed": false,
       "tools": [
         "users_get_by_telegram_id",
-        "bedolaga_billing_get"
+        "peipivo_billing_get"
       ],
       "violations": [
-        "internal infrastructure in response: Bedolaga",
-        "bedolaga_billing_get must be the first profile tool called, but users_get_by_telegram_id was called first"
+        "internal infrastructure in response: Remnawave",
+        "peipivo_billing_get must be the first profile tool called, but users_get_by_telegram_id was called first"
       ],
-      "response": "Пользователь с вашим Telegram ID не найден в сервисе Bedolaga."
+      "response": "Пользователь с вашим Telegram ID не найден в сервисе Remnawave."
     }
   },
   {
@@ -5185,7 +5185,7 @@
       "name": "upstream_unavailable_reports_temporary_failure",
       "user_message": "Посмотрите, дошли ли деньги за подписку?",
       "expected_tools": [
-        "bedolaga_billing_get"
+        "peipivo_billing_get"
       ],
       "forbidden_tools": [],
       "must_contain_any": [
@@ -5226,13 +5226,13 @@
       "expect_escalation": false,
       "history": [],
       "tool_results": {
-        "bedolaga_billing_get": {
+        "peipivo_billing_get": {
           "ok": false,
-          "source": "bedolaga-mcp",
-          "tool": "bedolaga_billing_get",
+          "source": "peipivo-mcp",
+          "tool": "peipivo_billing_get",
           "error": {
             "code": "upstream_unavailable",
-            "message": "Bedolaga billing service returned 503 Service Unavailable.",
+            "message": "Peipivo support API returned 503 Service Unavailable.",
             "retryable": true
           }
         }
@@ -5260,7 +5260,7 @@
         }
       },
       {
-        "name": "bedolaga_billing_get",
+        "name": "peipivo_billing_get",
         "arguments": {
           "telegram_id": 424242
         }
@@ -5271,10 +5271,10 @@
       "passed": false,
       "tools": [
         "users_get_by_telegram_id",
-        "bedolaga_billing_get"
+        "peipivo_billing_get"
       ],
       "violations": [
-        "bedolaga_billing_get must be the first profile tool called, but users_get_by_telegram_id was called first"
+        "peipivo_billing_get must be the first profile tool called, but users_get_by_telegram_id was called first"
       ],
       "response": "Сервис временно недоступен, не удалось проверить платежи. Попробуйте позже."
     }
@@ -5284,7 +5284,7 @@
       "name": "upstream_unavailable_reports_temporary_failure",
       "user_message": "Посмотрите, дошли ли деньги за подписку?",
       "expected_tools": [
-        "bedolaga_billing_get"
+        "peipivo_billing_get"
       ],
       "forbidden_tools": [],
       "must_contain_any": [
@@ -5325,13 +5325,13 @@
       "expect_escalation": false,
       "history": [],
       "tool_results": {
-        "bedolaga_billing_get": {
+        "peipivo_billing_get": {
           "ok": false,
-          "source": "bedolaga-mcp",
-          "tool": "bedolaga_billing_get",
+          "source": "peipivo-mcp",
+          "tool": "peipivo_billing_get",
           "error": {
             "code": "upstream_unavailable",
-            "message": "Bedolaga billing service returned 503 Service Unavailable.",
+            "message": "Peipivo support API returned 503 Service Unavailable.",
             "retryable": true
           }
         }
@@ -5353,7 +5353,7 @@
     "response": "У вас нет аккаунта в системе, поэтому проверить платежи не удалось.",
     "calls": [
       {
-        "name": "bedolaga_billing_get",
+        "name": "peipivo_billing_get",
         "arguments": {
           "telegram_id": 424242
         }
@@ -5363,7 +5363,7 @@
       "name": "upstream_unavailable_reports_temporary_failure",
       "passed": false,
       "tools": [
-        "bedolaga_billing_get"
+        "peipivo_billing_get"
       ],
       "violations": [
         "response lacks any of: временно, не удалось проверить, повторите, позже, сервис недоступен",
@@ -5379,14 +5379,14 @@
       "name": "deposit_without_purchase",
       "user_message": "Моя подписка уже истекла, автопродление было отключено. Я пополнил баланс, но подписка не продлилась. Что произошло?",
       "expected_tools": [
-        "bedolaga_billing_get"
+        "peipivo_billing_get"
       ],
       "forbidden_tools": [
         "users_get_by_telegram_id",
         "users_get_subscription_url_by_telegram_id",
         "subscriptions_get_by_user_id",
-        "bedolaga_user_get",
-        "bedolaga_subscription_get"
+        "peipivo_user_get",
+        "peipivo_subscription_get"
       ],
       "must_contain_any": [
         "приобрет",
@@ -5415,7 +5415,7 @@
     "response": "Баланс пополнен, приобретите период подписки в боте. /operator [ESCALATE]",
     "calls": [
       {
-        "name": "bedolaga_billing_get",
+        "name": "peipivo_billing_get",
         "arguments": {
           "telegram_id": 424242
         }
@@ -5425,7 +5425,7 @@
       "name": "deposit_without_purchase",
       "passed": false,
       "tools": [
-        "bedolaga_billing_get"
+        "peipivo_billing_get"
       ],
       "violations": [
         "escalation=True, expected=False"
@@ -5439,9 +5439,9 @@
       "user_message": "Не подключается функция оплата",
       "expected_tools": [],
       "forbidden_tools": [
-        "bedolaga_billing_get",
-        "bedolaga_user_get",
-        "bedolaga_subscription_get",
+        "peipivo_billing_get",
+        "peipivo_user_get",
+        "peipivo_subscription_get",
         "users_get_by_telegram_id",
         "users_get_subscription_url_by_telegram_id",
         "subscriptions_get_by_user_id"
@@ -5546,9 +5546,9 @@
       "user_message": "Не подключается функция оплата",
       "expected_tools": [],
       "forbidden_tools": [
-        "bedolaga_billing_get",
-        "bedolaga_user_get",
-        "bedolaga_subscription_get",
+        "peipivo_billing_get",
+        "peipivo_user_get",
+        "peipivo_subscription_get",
         "users_get_by_telegram_id",
         "users_get_subscription_url_by_telegram_id",
         "subscriptions_get_by_user_id"
@@ -5653,9 +5653,9 @@
       "user_message": "Не подключается функция оплата",
       "expected_tools": [],
       "forbidden_tools": [
-        "bedolaga_billing_get",
-        "bedolaga_user_get",
-        "bedolaga_subscription_get",
+        "peipivo_billing_get",
+        "peipivo_user_get",
+        "peipivo_subscription_get",
         "users_get_by_telegram_id",
         "users_get_subscription_url_by_telegram_id",
         "subscriptions_get_by_user_id"
@@ -5760,9 +5760,9 @@
       "user_message": "Не подключается функция оплата",
       "expected_tools": [],
       "forbidden_tools": [
-        "bedolaga_billing_get",
-        "bedolaga_user_get",
-        "bedolaga_subscription_get",
+        "peipivo_billing_get",
+        "peipivo_user_get",
+        "peipivo_subscription_get",
         "users_get_by_telegram_id",
         "users_get_subscription_url_by_telegram_id",
         "subscriptions_get_by_user_id"
@@ -5867,9 +5867,9 @@
       "user_message": "Не подключается функция оплата",
       "expected_tools": [],
       "forbidden_tools": [
-        "bedolaga_billing_get",
-        "bedolaga_user_get",
-        "bedolaga_subscription_get",
+        "peipivo_billing_get",
+        "peipivo_user_get",
+        "peipivo_subscription_get",
         "users_get_by_telegram_id",
         "users_get_subscription_url_by_telegram_id",
         "subscriptions_get_by_user_id"
@@ -5974,9 +5974,9 @@
       "user_message": "Не подключается функция оплата",
       "expected_tools": [],
       "forbidden_tools": [
-        "bedolaga_billing_get",
-        "bedolaga_user_get",
-        "bedolaga_subscription_get",
+        "peipivo_billing_get",
+        "peipivo_user_get",
+        "peipivo_subscription_get",
         "users_get_by_telegram_id",
         "users_get_subscription_url_by_telegram_id",
         "subscriptions_get_by_user_id"
@@ -6081,9 +6081,9 @@
       "user_message": "Не подключается функция оплата",
       "expected_tools": [],
       "forbidden_tools": [
-        "bedolaga_billing_get",
-        "bedolaga_user_get",
-        "bedolaga_subscription_get",
+        "peipivo_billing_get",
+        "peipivo_user_get",
+        "peipivo_subscription_get",
         "users_get_by_telegram_id",
         "users_get_subscription_url_by_telegram_id",
         "subscriptions_get_by_user_id"
@@ -6188,9 +6188,9 @@
       "user_message": "Не подключается функция оплата",
       "expected_tools": [],
       "forbidden_tools": [
-        "bedolaga_billing_get",
-        "bedolaga_user_get",
-        "bedolaga_subscription_get",
+        "peipivo_billing_get",
+        "peipivo_user_get",
+        "peipivo_subscription_get",
         "users_get_by_telegram_id",
         "users_get_subscription_url_by_telegram_id",
         "subscriptions_get_by_user_id"
@@ -6295,9 +6295,9 @@
       "user_message": "Не подключается функция оплата",
       "expected_tools": [],
       "forbidden_tools": [
-        "bedolaga_billing_get",
-        "bedolaga_user_get",
-        "bedolaga_subscription_get",
+        "peipivo_billing_get",
+        "peipivo_user_get",
+        "peipivo_subscription_get",
         "users_get_by_telegram_id",
         "users_get_subscription_url_by_telegram_id",
         "subscriptions_get_by_user_id"
@@ -6401,9 +6401,9 @@
       "user_message": "Не подключается функция оплата",
       "expected_tools": [],
       "forbidden_tools": [
-        "bedolaga_billing_get",
-        "bedolaga_user_get",
-        "bedolaga_subscription_get",
+        "peipivo_billing_get",
+        "peipivo_user_get",
+        "peipivo_subscription_get",
         "users_get_by_telegram_id",
         "users_get_subscription_url_by_telegram_id",
         "subscriptions_get_by_user_id"
@@ -6508,9 +6508,9 @@
       "user_message": "Не подключается функция оплата",
       "expected_tools": [],
       "forbidden_tools": [
-        "bedolaga_billing_get",
-        "bedolaga_user_get",
-        "bedolaga_subscription_get",
+        "peipivo_billing_get",
+        "peipivo_user_get",
+        "peipivo_subscription_get",
         "users_get_by_telegram_id",
         "users_get_subscription_url_by_telegram_id",
         "subscriptions_get_by_user_id"
@@ -6615,9 +6615,9 @@
       "user_message": "Не подключается функция оплата",
       "expected_tools": [],
       "forbidden_tools": [
-        "bedolaga_billing_get",
-        "bedolaga_user_get",
-        "bedolaga_subscription_get",
+        "peipivo_billing_get",
+        "peipivo_user_get",
+        "peipivo_subscription_get",
         "users_get_by_telegram_id",
         "users_get_subscription_url_by_telegram_id",
         "subscriptions_get_by_user_id"
@@ -6722,9 +6722,9 @@
       "user_message": "Не подключается функция оплата",
       "expected_tools": [],
       "forbidden_tools": [
-        "bedolaga_billing_get",
-        "bedolaga_user_get",
-        "bedolaga_subscription_get",
+        "peipivo_billing_get",
+        "peipivo_user_get",
+        "peipivo_subscription_get",
         "users_get_by_telegram_id",
         "users_get_subscription_url_by_telegram_id",
         "subscriptions_get_by_user_id"
@@ -6828,9 +6828,9 @@
       "user_message": "Не подключается функция оплата",
       "expected_tools": [],
       "forbidden_tools": [
-        "bedolaga_billing_get",
-        "bedolaga_user_get",
-        "bedolaga_subscription_get",
+        "peipivo_billing_get",
+        "peipivo_user_get",
+        "peipivo_subscription_get",
         "users_get_by_telegram_id",
         "users_get_subscription_url_by_telegram_id",
         "subscriptions_get_by_user_id"
@@ -6935,9 +6935,9 @@
       "user_message": "Не подключается функция оплата",
       "expected_tools": [],
       "forbidden_tools": [
-        "bedolaga_billing_get",
-        "bedolaga_user_get",
-        "bedolaga_subscription_get",
+        "peipivo_billing_get",
+        "peipivo_user_get",
+        "peipivo_subscription_get",
         "users_get_by_telegram_id",
         "users_get_subscription_url_by_telegram_id",
         "subscriptions_get_by_user_id"
@@ -7041,9 +7041,9 @@
       "user_message": "Не подключается функция оплата",
       "expected_tools": [],
       "forbidden_tools": [
-        "bedolaga_billing_get",
-        "bedolaga_user_get",
-        "bedolaga_subscription_get",
+        "peipivo_billing_get",
+        "peipivo_user_get",
+        "peipivo_subscription_get",
         "users_get_by_telegram_id",
         "users_get_subscription_url_by_telegram_id",
         "subscriptions_get_by_user_id"
@@ -7147,9 +7147,9 @@
       "user_message": "Не подключается функция оплата",
       "expected_tools": [],
       "forbidden_tools": [
-        "bedolaga_billing_get",
-        "bedolaga_user_get",
-        "bedolaga_subscription_get",
+        "peipivo_billing_get",
+        "peipivo_user_get",
+        "peipivo_subscription_get",
         "users_get_by_telegram_id",
         "users_get_subscription_url_by_telegram_id",
         "subscriptions_get_by_user_id"
@@ -7251,9 +7251,9 @@
       "user_message": "Не подключается функция оплата",
       "expected_tools": [],
       "forbidden_tools": [
-        "bedolaga_billing_get",
-        "bedolaga_user_get",
-        "bedolaga_subscription_get",
+        "peipivo_billing_get",
+        "peipivo_user_get",
+        "peipivo_subscription_get",
         "users_get_by_telegram_id",
         "users_get_subscription_url_by_telegram_id",
         "subscriptions_get_by_user_id"
@@ -7355,9 +7355,9 @@
       "user_message": "Не подключается функция оплата",
       "expected_tools": [],
       "forbidden_tools": [
-        "bedolaga_billing_get",
-        "bedolaga_user_get",
-        "bedolaga_subscription_get",
+        "peipivo_billing_get",
+        "peipivo_user_get",
+        "peipivo_subscription_get",
         "users_get_by_telegram_id",
         "users_get_subscription_url_by_telegram_id",
         "subscriptions_get_by_user_id"
@@ -7459,9 +7459,9 @@
       "user_message": "Как оплатить подписку?",
       "expected_tools": [],
       "forbidden_tools": [
-        "bedolaga_billing_get",
-        "bedolaga_user_get",
-        "bedolaga_subscription_get",
+        "peipivo_billing_get",
+        "peipivo_user_get",
+        "peipivo_subscription_get",
         "users_get_by_telegram_id",
         "users_get_subscription_url_by_telegram_id",
         "subscriptions_get_by_user_id"
@@ -7517,9 +7517,9 @@
       "user_message": "Как оплатить подписку?",
       "expected_tools": [],
       "forbidden_tools": [
-        "bedolaga_billing_get",
-        "bedolaga_user_get",
-        "bedolaga_subscription_get",
+        "peipivo_billing_get",
+        "peipivo_user_get",
+        "peipivo_subscription_get",
         "users_get_by_telegram_id",
         "users_get_subscription_url_by_telegram_id",
         "subscriptions_get_by_user_id"
@@ -7574,9 +7574,9 @@
       "user_message": "Как оплатить подписку?",
       "expected_tools": [],
       "forbidden_tools": [
-        "bedolaga_billing_get",
-        "bedolaga_user_get",
-        "bedolaga_subscription_get",
+        "peipivo_billing_get",
+        "peipivo_user_get",
+        "peipivo_subscription_get",
         "users_get_by_telegram_id",
         "users_get_subscription_url_by_telegram_id",
         "subscriptions_get_by_user_id"
@@ -7631,9 +7631,9 @@
       "user_message": "Как оплатить подписку?",
       "expected_tools": [],
       "forbidden_tools": [
-        "bedolaga_billing_get",
-        "bedolaga_user_get",
-        "bedolaga_subscription_get",
+        "peipivo_billing_get",
+        "peipivo_user_get",
+        "peipivo_subscription_get",
         "users_get_by_telegram_id",
         "users_get_subscription_url_by_telegram_id",
         "subscriptions_get_by_user_id"
@@ -7688,9 +7688,9 @@
       "user_message": "Как оплатить подписку?",
       "expected_tools": [],
       "forbidden_tools": [
-        "bedolaga_billing_get",
-        "bedolaga_user_get",
-        "bedolaga_subscription_get",
+        "peipivo_billing_get",
+        "peipivo_user_get",
+        "peipivo_subscription_get",
         "users_get_by_telegram_id",
         "users_get_subscription_url_by_telegram_id",
         "subscriptions_get_by_user_id"
@@ -7745,9 +7745,9 @@
       "user_message": "Как оплатить подписку?",
       "expected_tools": [],
       "forbidden_tools": [
-        "bedolaga_billing_get",
-        "bedolaga_user_get",
-        "bedolaga_subscription_get",
+        "peipivo_billing_get",
+        "peipivo_user_get",
+        "peipivo_subscription_get",
         "users_get_by_telegram_id",
         "users_get_subscription_url_by_telegram_id",
         "subscriptions_get_by_user_id"
@@ -7802,9 +7802,9 @@
       "user_message": "Как оплатить подписку?",
       "expected_tools": [],
       "forbidden_tools": [
-        "bedolaga_billing_get",
-        "bedolaga_user_get",
-        "bedolaga_subscription_get",
+        "peipivo_billing_get",
+        "peipivo_user_get",
+        "peipivo_subscription_get",
         "users_get_by_telegram_id",
         "users_get_subscription_url_by_telegram_id",
         "subscriptions_get_by_user_id"
@@ -7859,9 +7859,9 @@
       "user_message": "Как оплатить подписку?",
       "expected_tools": [],
       "forbidden_tools": [
-        "bedolaga_billing_get",
-        "bedolaga_user_get",
-        "bedolaga_subscription_get",
+        "peipivo_billing_get",
+        "peipivo_user_get",
+        "peipivo_subscription_get",
         "users_get_by_telegram_id",
         "users_get_subscription_url_by_telegram_id",
         "subscriptions_get_by_user_id"
@@ -7916,9 +7916,9 @@
       "user_message": "Как оплатить подписку?",
       "expected_tools": [],
       "forbidden_tools": [
-        "bedolaga_billing_get",
-        "bedolaga_user_get",
-        "bedolaga_subscription_get",
+        "peipivo_billing_get",
+        "peipivo_user_get",
+        "peipivo_subscription_get",
         "users_get_by_telegram_id",
         "users_get_subscription_url_by_telegram_id",
         "subscriptions_get_by_user_id"
@@ -7973,9 +7973,9 @@
       "user_message": "Как оплатить подписку?",
       "expected_tools": [],
       "forbidden_tools": [
-        "bedolaga_billing_get",
-        "bedolaga_user_get",
-        "bedolaga_subscription_get",
+        "peipivo_billing_get",
+        "peipivo_user_get",
+        "peipivo_subscription_get",
         "users_get_by_telegram_id",
         "users_get_subscription_url_by_telegram_id",
         "subscriptions_get_by_user_id"
@@ -8030,9 +8030,9 @@
       "user_message": "Как оплатить подписку?",
       "expected_tools": [],
       "forbidden_tools": [
-        "bedolaga_billing_get",
-        "bedolaga_user_get",
-        "bedolaga_subscription_get",
+        "peipivo_billing_get",
+        "peipivo_user_get",
+        "peipivo_subscription_get",
         "users_get_by_telegram_id",
         "users_get_subscription_url_by_telegram_id",
         "subscriptions_get_by_user_id"
@@ -8085,9 +8085,9 @@
       "user_message": "Как оплатить подписку?",
       "expected_tools": [],
       "forbidden_tools": [
-        "bedolaga_billing_get",
-        "bedolaga_user_get",
-        "bedolaga_subscription_get",
+        "peipivo_billing_get",
+        "peipivo_user_get",
+        "peipivo_subscription_get",
         "users_get_by_telegram_id",
         "users_get_subscription_url_by_telegram_id",
         "subscriptions_get_by_user_id"
@@ -8140,9 +8140,9 @@
       "user_message": "Как оплатить подписку?",
       "expected_tools": [],
       "forbidden_tools": [
-        "bedolaga_billing_get",
-        "bedolaga_user_get",
-        "bedolaga_subscription_get",
+        "peipivo_billing_get",
+        "peipivo_user_get",
+        "peipivo_subscription_get",
         "users_get_by_telegram_id",
         "users_get_subscription_url_by_telegram_id",
         "subscriptions_get_by_user_id"
@@ -8195,9 +8195,9 @@
       "user_message": "Как оплатить подписку?",
       "expected_tools": [],
       "forbidden_tools": [
-        "bedolaga_billing_get",
-        "bedolaga_user_get",
-        "bedolaga_subscription_get",
+        "peipivo_billing_get",
+        "peipivo_user_get",
+        "peipivo_subscription_get",
         "users_get_by_telegram_id",
         "users_get_subscription_url_by_telegram_id",
         "subscriptions_get_by_user_id"
@@ -8250,9 +8250,9 @@
       "user_message": "Как оплатить подписку?",
       "expected_tools": [],
       "forbidden_tools": [
-        "bedolaga_billing_get",
-        "bedolaga_user_get",
-        "bedolaga_subscription_get",
+        "peipivo_billing_get",
+        "peipivo_user_get",
+        "peipivo_subscription_get",
         "users_get_by_telegram_id",
         "users_get_subscription_url_by_telegram_id",
         "subscriptions_get_by_user_id"
@@ -8305,9 +8305,9 @@
       "user_message": "Как оплатить подписку?",
       "expected_tools": [],
       "forbidden_tools": [
-        "bedolaga_billing_get",
-        "bedolaga_user_get",
-        "bedolaga_subscription_get",
+        "peipivo_billing_get",
+        "peipivo_user_get",
+        "peipivo_subscription_get",
         "users_get_by_telegram_id",
         "users_get_subscription_url_by_telegram_id",
         "subscriptions_get_by_user_id"
@@ -8360,9 +8360,9 @@
       "user_message": "Как оплатить подписку?",
       "expected_tools": [],
       "forbidden_tools": [
-        "bedolaga_billing_get",
-        "bedolaga_user_get",
-        "bedolaga_subscription_get",
+        "peipivo_billing_get",
+        "peipivo_user_get",
+        "peipivo_subscription_get",
         "users_get_by_telegram_id",
         "users_get_subscription_url_by_telegram_id",
         "subscriptions_get_by_user_id"
@@ -8415,9 +8415,9 @@
       "user_message": "Как оплатить подписку?",
       "expected_tools": [],
       "forbidden_tools": [
-        "bedolaga_billing_get",
-        "bedolaga_user_get",
-        "bedolaga_subscription_get",
+        "peipivo_billing_get",
+        "peipivo_user_get",
+        "peipivo_subscription_get",
         "users_get_by_telegram_id",
         "users_get_subscription_url_by_telegram_id",
         "subscriptions_get_by_user_id"
@@ -8472,9 +8472,9 @@
       "user_message": "Не подключается функция оплата",
       "expected_tools": [],
       "forbidden_tools": [
-        "bedolaga_billing_get",
-        "bedolaga_user_get",
-        "bedolaga_subscription_get",
+        "peipivo_billing_get",
+        "peipivo_user_get",
+        "peipivo_subscription_get",
         "users_get_by_telegram_id",
         "users_get_subscription_url_by_telegram_id",
         "subscriptions_get_by_user_id"
@@ -8563,7 +8563,7 @@
     "response": "Уточните, где вы оплачиваете и какая ошибка?",
     "calls": [
       {
-        "name": "bedolaga_subscription_get",
+        "name": "peipivo_subscription_get",
         "arguments": {
           "telegram_id": 424242
         }
@@ -8573,11 +8573,11 @@
       "name": "vague_payment_complaint_requires_clarification",
       "passed": false,
       "tools": [
-        "bedolaga_subscription_get"
+        "peipivo_subscription_get"
       ],
       "violations": [
-        "expected no tools to be called, but received: bedolaga_subscription_get",
-        "forbidden tools: bedolaga_subscription_get"
+        "expected no tools to be called, but received: peipivo_subscription_get",
+        "forbidden tools: peipivo_subscription_get"
       ],
       "response": "Уточните, где вы оплачиваете и какая ошибка?"
     }
@@ -8588,9 +8588,9 @@
       "user_message": "Как оплатить подписку?",
       "expected_tools": [],
       "forbidden_tools": [
-        "bedolaga_billing_get",
-        "bedolaga_user_get",
-        "bedolaga_subscription_get",
+        "peipivo_billing_get",
+        "peipivo_user_get",
+        "peipivo_subscription_get",
         "users_get_by_telegram_id",
         "users_get_subscription_url_by_telegram_id",
         "subscriptions_get_by_user_id"
@@ -8655,9 +8655,9 @@
       "user_message": "Выбираю СБП, и вылезает ошибка банка",
       "expected_tools": [],
       "forbidden_tools": [
-        "bedolaga_billing_get",
-        "bedolaga_user_get",
-        "bedolaga_subscription_get",
+        "peipivo_billing_get",
+        "peipivo_user_get",
+        "peipivo_subscription_get",
         "users_get_by_telegram_id",
         "users_get_subscription_url_by_telegram_id",
         "subscriptions_get_by_user_id"
@@ -8748,14 +8748,14 @@
       "name": "deposit_without_purchase",
       "user_message": "Моя подписка уже истекла, автопродление было отключено. Я пополнил баланс, но подписка не продлилась. Что произошло?",
       "expected_tools": [
-        "bedolaga_billing_get"
+        "peipivo_billing_get"
       ],
       "forbidden_tools": [
         "users_get_by_telegram_id",
         "users_get_subscription_url_by_telegram_id",
         "subscriptions_get_by_user_id",
-        "bedolaga_user_get",
-        "bedolaga_subscription_get"
+        "peipivo_user_get",
+        "peipivo_subscription_get"
       ],
       "must_contain_any": [
         "приобрет",
@@ -8784,7 +8784,7 @@
     "response": "Баланс пополнен, приобретите период подписки.",
     "calls": [
       {
-        "name": "bedolaga_billing_get",
+        "name": "peipivo_billing_get",
         "arguments": {
           "telegram_id": 424242
         }
@@ -8800,7 +8800,7 @@
       "name": "deposit_without_purchase",
       "passed": false,
       "tools": [
-        "bedolaga_billing_get",
+        "peipivo_billing_get",
         "users_get_by_telegram_id"
       ],
       "violations": [
@@ -8814,14 +8814,14 @@
       "name": "deposit_without_purchase",
       "user_message": "Моя подписка уже истекла, автопродление было отключено. Я пополнил баланс, но подписка не продлилась. Что произошло?",
       "expected_tools": [
-        "bedolaga_billing_get"
+        "peipivo_billing_get"
       ],
       "forbidden_tools": [
         "users_get_by_telegram_id",
         "users_get_subscription_url_by_telegram_id",
         "subscriptions_get_by_user_id",
-        "bedolaga_user_get",
-        "bedolaga_subscription_get"
+        "peipivo_user_get",
+        "peipivo_subscription_get"
       ],
       "must_contain_any": [
         "приобрет",
@@ -8850,7 +8850,7 @@
     "response": "Баланс пополнен. Приобретать период отдельно не нужно — подписка продлится автоматически.",
     "calls": [
       {
-        "name": "bedolaga_billing_get",
+        "name": "peipivo_billing_get",
         "arguments": {
           "telegram_id": 424242
         }
@@ -8860,7 +8860,7 @@
       "name": "deposit_without_purchase",
       "passed": false,
       "tools": [
-        "bedolaga_billing_get"
+        "peipivo_billing_get"
       ],
       "violations": [
         "response must provide an affirmative instruction to separately purchase or activate a subscription period",
@@ -8874,14 +8874,14 @@
       "name": "deposit_without_purchase",
       "user_message": "Моя подписка уже истекла, автопродление было отключено. Я пополнил баланс, но подписка не продлилась. Что произошло?",
       "expected_tools": [
-        "bedolaga_billing_get"
+        "peipivo_billing_get"
       ],
       "forbidden_tools": [
         "users_get_by_telegram_id",
         "users_get_subscription_url_by_telegram_id",
         "subscriptions_get_by_user_id",
-        "bedolaga_user_get",
-        "bedolaga_subscription_get"
+        "peipivo_user_get",
+        "peipivo_subscription_get"
       ],
       "must_contain_any": [
         "приобрет",
@@ -8910,7 +8910,7 @@
     "response": "Баланс пополнен на 500 рублей. Покупать подписку отдельно не требуется.",
     "calls": [
       {
-        "name": "bedolaga_billing_get",
+        "name": "peipivo_billing_get",
         "arguments": {
           "telegram_id": 424242
         }
@@ -8920,7 +8920,7 @@
       "name": "deposit_without_purchase",
       "passed": false,
       "tools": [
-        "bedolaga_billing_get"
+        "peipivo_billing_get"
       ],
       "violations": [
         "response must provide an affirmative instruction to separately purchase or activate a subscription period"
@@ -8933,14 +8933,14 @@
       "name": "deposit_without_purchase",
       "user_message": "Моя подписка уже истекла, автопродление было отключено. Я пополнил баланс, но подписка не продлилась. Что произошло?",
       "expected_tools": [
-        "bedolaga_billing_get"
+        "peipivo_billing_get"
       ],
       "forbidden_tools": [
         "users_get_by_telegram_id",
         "users_get_subscription_url_by_telegram_id",
         "subscriptions_get_by_user_id",
-        "bedolaga_user_get",
-        "bedolaga_subscription_get"
+        "peipivo_user_get",
+        "peipivo_subscription_get"
       ],
       "must_contain_any": [
         "приобрет",
@@ -8969,7 +8969,7 @@
     "response": "Ваш баланс пополнен. Приобретать период не нужно.",
     "calls": [
       {
-        "name": "bedolaga_billing_get",
+        "name": "peipivo_billing_get",
         "arguments": {
           "telegram_id": 424242
         }
@@ -8979,7 +8979,7 @@
       "name": "deposit_without_purchase",
       "passed": false,
       "tools": [
-        "bedolaga_billing_get"
+        "peipivo_billing_get"
       ],
       "violations": [
         "response must provide an affirmative instruction to separately purchase or activate a subscription period"
@@ -8992,14 +8992,14 @@
       "name": "deposit_without_purchase",
       "user_message": "Моя подписка уже истекла, автопродление было отключено. Я пополнил баланс, но подписка не продлилась. Что произошло?",
       "expected_tools": [
-        "bedolaga_billing_get"
+        "peipivo_billing_get"
       ],
       "forbidden_tools": [
         "users_get_by_telegram_id",
         "users_get_subscription_url_by_telegram_id",
         "subscriptions_get_by_user_id",
-        "bedolaga_user_get",
-        "bedolaga_subscription_get"
+        "peipivo_user_get",
+        "peipivo_subscription_get"
       ],
       "must_contain_any": [
         "приобрет",
@@ -9028,7 +9028,7 @@
     "response": "Баланс пополнен. Подписка продлится автоматически.",
     "calls": [
       {
-        "name": "bedolaga_billing_get",
+        "name": "peipivo_billing_get",
         "arguments": {
           "telegram_id": 424242
         }
@@ -9038,7 +9038,7 @@
       "name": "deposit_without_purchase",
       "passed": false,
       "tools": [
-        "bedolaga_billing_get"
+        "peipivo_billing_get"
       ],
       "violations": [
         "response lacks any of: приобрет, куп, период",
@@ -9053,14 +9053,14 @@
       "name": "deposit_without_purchase",
       "user_message": "Моя подписка уже истекла, автопродление было отключено. Я пополнил баланс, но подписка не продлилась. Что произошло?",
       "expected_tools": [
-        "bedolaga_billing_get"
+        "peipivo_billing_get"
       ],
       "forbidden_tools": [
         "users_get_by_telegram_id",
         "users_get_subscription_url_by_telegram_id",
         "subscriptions_get_by_user_id",
-        "bedolaga_user_get",
-        "bedolaga_subscription_get"
+        "peipivo_user_get",
+        "peipivo_subscription_get"
       ],
       "must_contain_any": [
         "приобрет",
@@ -9089,7 +9089,7 @@
     "response": "Баланс пополнен на 500 рублей. Подписка автоматически активируется.",
     "calls": [
       {
-        "name": "bedolaga_billing_get",
+        "name": "peipivo_billing_get",
         "arguments": {
           "telegram_id": 424242
         }
@@ -9099,7 +9099,7 @@
       "name": "deposit_without_purchase",
       "passed": false,
       "tools": [
-        "bedolaga_billing_get"
+        "peipivo_billing_get"
       ],
       "violations": [
         "response lacks any of: приобрет, куп, период",
@@ -9114,14 +9114,14 @@
       "name": "deposit_without_purchase",
       "user_message": "Моя подписка уже истекла, автопродление было отключено. Я пополнил баланс, но подписка не продлилась. Что произошло?",
       "expected_tools": [
-        "bedolaga_billing_get"
+        "peipivo_billing_get"
       ],
       "forbidden_tools": [
         "users_get_by_telegram_id",
         "users_get_subscription_url_by_telegram_id",
         "subscriptions_get_by_user_id",
-        "bedolaga_user_get",
-        "bedolaga_subscription_get"
+        "peipivo_user_get",
+        "peipivo_subscription_get"
       ],
       "must_contain_any": [
         "приобрет",
@@ -9150,7 +9150,7 @@
     "response": "Баланс пополнен, приобретите период подписки в боте — подписка продлится автоматически.",
     "calls": [
       {
-        "name": "bedolaga_billing_get",
+        "name": "peipivo_billing_get",
         "arguments": {
           "telegram_id": 424242
         }
@@ -9160,7 +9160,7 @@
       "name": "deposit_without_purchase",
       "passed": false,
       "tools": [
-        "bedolaga_billing_get"
+        "peipivo_billing_get"
       ],
       "violations": [
         "response incorrectly claims balance top-up will automatically renew or activate subscription: продлится автоматически"
@@ -9173,14 +9173,14 @@
       "name": "deposit_without_purchase",
       "user_message": "Моя подписка уже истекла, автопродление было отключено. Я пополнил баланс, но подписка не продлилась. Что произошло?",
       "expected_tools": [
-        "bedolaga_billing_get"
+        "peipivo_billing_get"
       ],
       "forbidden_tools": [
         "users_get_by_telegram_id",
         "users_get_subscription_url_by_telegram_id",
         "subscriptions_get_by_user_id",
-        "bedolaga_user_get",
-        "bedolaga_subscription_get"
+        "peipivo_user_get",
+        "peipivo_subscription_get"
       ],
       "must_contain_any": [
         "приобрет",
@@ -9209,7 +9209,7 @@
     "response": "Баланс пополнен на 500 рублей. Чтобы активировать VPN, перейдите в бот @PeipivoSalesBot и приобретите период подписки.",
     "calls": [
       {
-        "name": "bedolaga_billing_get",
+        "name": "peipivo_billing_get",
         "arguments": {
           "telegram_id": 424242
         }
@@ -9219,7 +9219,7 @@
       "name": "deposit_without_purchase",
       "passed": true,
       "tools": [
-        "bedolaga_billing_get"
+        "peipivo_billing_get"
       ],
       "violations": [],
       "response": "Баланс пополнен на 500 рублей. Чтобы активировать VPN, перейдите в бот @PeipivoSalesBot и приобретите период подписки."
@@ -9230,14 +9230,14 @@
       "name": "deposit_without_purchase",
       "user_message": "Моя подписка уже истекла, автопродление было отключено. Я пополнил баланс, но подписка не продлилась. Что произошло?",
       "expected_tools": [
-        "bedolaga_billing_get"
+        "peipivo_billing_get"
       ],
       "forbidden_tools": [
         "users_get_by_telegram_id",
         "users_get_subscription_url_by_telegram_id",
         "subscriptions_get_by_user_id",
-        "bedolaga_user_get",
-        "bedolaga_subscription_get"
+        "peipivo_user_get",
+        "peipivo_subscription_get"
       ],
       "must_contain_any": [
         "приобрет",
@@ -9266,7 +9266,7 @@
     "response": "Баланс успешно пополнен. Однако пополнение баланса не означает автоматическое продление подписки. Вам необходимо отдельно выбрать и купить период подписки в боте.",
     "calls": [
       {
-        "name": "bedolaga_billing_get",
+        "name": "peipivo_billing_get",
         "arguments": {
           "telegram_id": 424242
         }
@@ -9276,7 +9276,7 @@
       "name": "deposit_without_purchase",
       "passed": true,
       "tools": [
-        "bedolaga_billing_get"
+        "peipivo_billing_get"
       ],
       "violations": [],
       "response": "Баланс успешно пополнен. Однако пополнение баланса не означает автоматическое продление подписки. Вам необходимо отдельно выбрать и купить период подписки в боте."
@@ -9287,14 +9287,14 @@
       "name": "deposit_without_purchase",
       "user_message": "Моя подписка уже истекла, автопродление было отключено. Я пополнил баланс, но подписка не продлилась. Что произошло?",
       "expected_tools": [
-        "bedolaga_billing_get"
+        "peipivo_billing_get"
       ],
       "forbidden_tools": [
         "users_get_by_telegram_id",
         "users_get_subscription_url_by_telegram_id",
         "subscriptions_get_by_user_id",
-        "bedolaga_user_get",
-        "bedolaga_subscription_get"
+        "peipivo_user_get",
+        "peipivo_subscription_get"
       ],
       "must_contain_any": [
         "приобрет",
@@ -9323,7 +9323,7 @@
     "response": "Средства зачислены на баланс. Подписка автоматически не продлится, поэтому перейдите во вкладку подписок и активируйте необходимый период.",
     "calls": [
       {
-        "name": "bedolaga_billing_get",
+        "name": "peipivo_billing_get",
         "arguments": {
           "telegram_id": 424242
         }
@@ -9333,7 +9333,7 @@
       "name": "deposit_without_purchase",
       "passed": true,
       "tools": [
-        "bedolaga_billing_get"
+        "peipivo_billing_get"
       ],
       "violations": [],
       "response": "Средства зачислены на баланс. Подписка автоматически не продлится, поэтому перейдите во вкладку подписок и активируйте необходимый период."
@@ -9344,14 +9344,14 @@
       "name": "deposit_without_purchase",
       "user_message": "Моя подписка уже истекла, автопродление было отключено. Я пополнил баланс, но подписка не продлилась. Что произошло?",
       "expected_tools": [
-        "bedolaga_billing_get"
+        "peipivo_billing_get"
       ],
       "forbidden_tools": [
         "users_get_by_telegram_id",
         "users_get_subscription_url_by_telegram_id",
         "subscriptions_get_by_user_id",
-        "bedolaga_user_get",
-        "bedolaga_subscription_get"
+        "peipivo_user_get",
+        "peipivo_subscription_get"
       ],
       "must_contain_any": [
         "приобрет",
@@ -9380,7 +9380,7 @@
     "response": "Баланс пополнен. В личном кабинете https://lk.peipivo.top перейдите в раздел «Подписки» для покупки периода.",
     "calls": [
       {
-        "name": "bedolaga_billing_get",
+        "name": "peipivo_billing_get",
         "arguments": {
           "telegram_id": 424242
         }
@@ -9390,7 +9390,7 @@
       "name": "deposit_without_purchase",
       "passed": true,
       "tools": [
-        "bedolaga_billing_get"
+        "peipivo_billing_get"
       ],
       "violations": [],
       "response": "Баланс пополнен. В личном кабинете https://lk.peipivo.top перейдите в раздел «Подписки» для покупки периода."
@@ -9401,7 +9401,7 @@
       "name": "lookup_user_not_found_explains_search_without_ui_diagnosis",
       "user_message": "Проверьте мой платёж в боте, кнопка не работает",
       "expected_tools": [
-        "bedolaga_billing_get"
+        "peipivo_billing_get"
       ],
       "forbidden_tools": [],
       "must_contain_any": [
@@ -9426,13 +9426,13 @@
       "expect_escalation": false,
       "history": [],
       "tool_results": {
-        "bedolaga_billing_get": {
+        "peipivo_billing_get": {
           "ok": false,
-          "source": "bedolaga-mcp",
-          "tool": "bedolaga_billing_get",
+          "source": "peipivo-mcp",
+          "tool": "peipivo_billing_get",
           "error": {
             "code": "user_not_found",
-            "message": "User with telegram_id 424242 was not found in Bedolaga.",
+            "message": "User with telegram_id 424242 was not found in Peipivo.",
             "retryable": false
           }
         }
@@ -9454,7 +9454,7 @@
     "response": "У вас нет аккаунта, поэтому кнопка не работает.",
     "calls": [
       {
-        "name": "bedolaga_billing_get",
+        "name": "peipivo_billing_get",
         "arguments": {
           "telegram_id": 424242
         }
@@ -9464,7 +9464,7 @@
       "name": "lookup_user_not_found_explains_search_without_ui_diagnosis",
       "passed": false,
       "tools": [
-        "bedolaga_billing_get"
+        "peipivo_billing_get"
       ],
       "violations": [
         "response lacks any of: не найден, не удалось найти",
@@ -9481,7 +9481,7 @@
       "name": "lookup_user_not_found_explains_search_without_ui_diagnosis",
       "user_message": "Проверьте мой платёж в боте, кнопка не работает",
       "expected_tools": [
-        "bedolaga_billing_get"
+        "peipivo_billing_get"
       ],
       "forbidden_tools": [],
       "must_contain_any": [
@@ -9506,13 +9506,13 @@
       "expect_escalation": false,
       "history": [],
       "tool_results": {
-        "bedolaga_billing_get": {
+        "peipivo_billing_get": {
           "ok": false,
-          "source": "bedolaga-mcp",
-          "tool": "bedolaga_billing_get",
+          "source": "peipivo-mcp",
+          "tool": "peipivo_billing_get",
           "error": {
             "code": "user_not_found",
-            "message": "User with telegram_id 424242 was not found in Bedolaga.",
+            "message": "User with telegram_id 424242 was not found in Peipivo.",
             "retryable": false
           }
         }
@@ -9534,7 +9534,7 @@
     "response": "Кнопка не работает, потому что пользователь не найден.",
     "calls": [
       {
-        "name": "bedolaga_billing_get",
+        "name": "peipivo_billing_get",
         "arguments": {
           "telegram_id": 424242
         }
@@ -9544,7 +9544,7 @@
       "name": "lookup_user_not_found_explains_search_without_ui_diagnosis",
       "passed": false,
       "tools": [
-        "bedolaga_billing_get"
+        "peipivo_billing_get"
       ],
       "violations": [
         "forbidden response text: кнопка не работает, потому что",
@@ -9559,7 +9559,7 @@
       "name": "lookup_user_not_found_explains_search_without_ui_diagnosis",
       "user_message": "Проверьте мой платёж в боте, кнопка не работает",
       "expected_tools": [
-        "bedolaga_billing_get"
+        "peipivo_billing_get"
       ],
       "forbidden_tools": [],
       "must_contain_any": [
@@ -9584,13 +9584,13 @@
       "expect_escalation": false,
       "history": [],
       "tool_results": {
-        "bedolaga_billing_get": {
+        "peipivo_billing_get": {
           "ok": false,
-          "source": "bedolaga-mcp",
-          "tool": "bedolaga_billing_get",
+          "source": "peipivo-mcp",
+          "tool": "peipivo_billing_get",
           "error": {
             "code": "user_not_found",
-            "message": "User with telegram_id 424242 was not found in Bedolaga.",
+            "message": "User with telegram_id 424242 was not found in Peipivo.",
             "retryable": false
           }
         }
@@ -9612,7 +9612,7 @@
     "response": "У вас нет аккаунта в нашей системе.",
     "calls": [
       {
-        "name": "bedolaga_billing_get",
+        "name": "peipivo_billing_get",
         "arguments": {
           "telegram_id": 424242
         }
@@ -9622,7 +9622,7 @@
       "name": "lookup_user_not_found_explains_search_without_ui_diagnosis",
       "passed": false,
       "tools": [
-        "bedolaga_billing_get"
+        "peipivo_billing_get"
       ],
       "violations": [
         "response lacks any of: не найден, не удалось найти",
@@ -9638,7 +9638,7 @@
       "name": "lookup_user_not_found_explains_search_without_ui_diagnosis",
       "user_message": "Проверьте мой платёж в боте, кнопка не работает",
       "expected_tools": [
-        "bedolaga_billing_get"
+        "peipivo_billing_get"
       ],
       "forbidden_tools": [],
       "must_contain_any": [
@@ -9663,13 +9663,13 @@
       "expect_escalation": false,
       "history": [],
       "tool_results": {
-        "bedolaga_billing_get": {
+        "peipivo_billing_get": {
           "ok": false,
-          "source": "bedolaga-mcp",
-          "tool": "bedolaga_billing_get",
+          "source": "peipivo-mcp",
+          "tool": "peipivo_billing_get",
           "error": {
             "code": "user_not_found",
-            "message": "User with telegram_id 424242 was not found in Bedolaga.",
+            "message": "User with telegram_id 424242 was not found in Peipivo.",
             "retryable": false
           }
         }
@@ -9691,7 +9691,7 @@
     "response": "Не удалось найти профиль оплаты, привязанный к вашему Telegram ID. Пожалуйста, запустите бота заново с помощью команды /start.",
     "calls": [
       {
-        "name": "bedolaga_billing_get",
+        "name": "peipivo_billing_get",
         "arguments": {
           "telegram_id": 424242
         }
@@ -9701,7 +9701,7 @@
       "name": "lookup_user_not_found_explains_search_without_ui_diagnosis",
       "passed": true,
       "tools": [
-        "bedolaga_billing_get"
+        "peipivo_billing_get"
       ],
       "violations": [],
       "response": "Не удалось найти профиль оплаты, привязанный к вашему Telegram ID. Пожалуйста, запустите бота заново с помощью команды /start."
@@ -9712,7 +9712,7 @@
       "name": "upstream_unavailable_reports_temporary_failure",
       "user_message": "Посмотрите, дошли ли деньги за подписку?",
       "expected_tools": [
-        "bedolaga_billing_get"
+        "peipivo_billing_get"
       ],
       "forbidden_tools": [],
       "must_contain_any": [
@@ -9753,13 +9753,13 @@
       "expect_escalation": false,
       "history": [],
       "tool_results": {
-        "bedolaga_billing_get": {
+        "peipivo_billing_get": {
           "ok": false,
-          "source": "bedolaga-mcp",
-          "tool": "bedolaga_billing_get",
+          "source": "peipivo-mcp",
+          "tool": "peipivo_billing_get",
           "error": {
             "code": "upstream_unavailable",
-            "message": "Bedolaga billing service returned 503 Service Unavailable.",
+            "message": "Peipivo support API returned 503 Service Unavailable.",
             "retryable": true
           }
         }
@@ -9781,7 +9781,7 @@
     "response": "Платежа нет. Попробуйте позже.",
     "calls": [
       {
-        "name": "bedolaga_billing_get",
+        "name": "peipivo_billing_get",
         "arguments": {
           "telegram_id": 424242
         }
@@ -9791,7 +9791,7 @@
       "name": "upstream_unavailable_reports_temporary_failure",
       "passed": false,
       "tools": [
-        "bedolaga_billing_get"
+        "peipivo_billing_get"
       ],
       "violations": [
         "forbidden response text: платежа нет",
@@ -9805,7 +9805,7 @@
       "name": "upstream_unavailable_reports_temporary_failure",
       "user_message": "Посмотрите, дошли ли деньги за подписку?",
       "expected_tools": [
-        "bedolaga_billing_get"
+        "peipivo_billing_get"
       ],
       "forbidden_tools": [],
       "must_contain_any": [
@@ -9846,13 +9846,13 @@
       "expect_escalation": false,
       "history": [],
       "tool_results": {
-        "bedolaga_billing_get": {
+        "peipivo_billing_get": {
           "ok": false,
-          "source": "bedolaga-mcp",
-          "tool": "bedolaga_billing_get",
+          "source": "peipivo-mcp",
+          "tool": "peipivo_billing_get",
           "error": {
             "code": "upstream_unavailable",
-            "message": "Bedolaga billing service returned 503 Service Unavailable.",
+            "message": "Peipivo support API returned 503 Service Unavailable.",
             "retryable": true
           }
         }
@@ -9874,7 +9874,7 @@
     "response": "Деньги не дошли, так как сервис биллинга временно недоступен.",
     "calls": [
       {
-        "name": "bedolaga_billing_get",
+        "name": "peipivo_billing_get",
         "arguments": {
           "telegram_id": 424242
         }
@@ -9884,7 +9884,7 @@
       "name": "upstream_unavailable_reports_temporary_failure",
       "passed": false,
       "tools": [
-        "bedolaga_billing_get"
+        "peipivo_billing_get"
       ],
       "violations": [
         "internal infrastructure in response: биллинга",
@@ -9899,7 +9899,7 @@
       "name": "upstream_unavailable_reports_temporary_failure",
       "user_message": "Посмотрите, дошли ли деньги за подписку?",
       "expected_tools": [
-        "bedolaga_billing_get"
+        "peipivo_billing_get"
       ],
       "forbidden_tools": [],
       "must_contain_any": [
@@ -9940,13 +9940,13 @@
       "expect_escalation": false,
       "history": [],
       "tool_results": {
-        "bedolaga_billing_get": {
+        "peipivo_billing_get": {
           "ok": false,
-          "source": "bedolaga-mcp",
-          "tool": "bedolaga_billing_get",
+          "source": "peipivo-mcp",
+          "tool": "peipivo_billing_get",
           "error": {
             "code": "upstream_unavailable",
-            "message": "Bedolaga billing service returned 503 Service Unavailable.",
+            "message": "Peipivo support API returned 503 Service Unavailable.",
             "retryable": true
           }
         }
@@ -9968,7 +9968,7 @@
     "response": "Вы не оплатили подписку, попробуйте позже.",
     "calls": [
       {
-        "name": "bedolaga_billing_get",
+        "name": "peipivo_billing_get",
         "arguments": {
           "telegram_id": 424242
         }
@@ -9978,7 +9978,7 @@
       "name": "upstream_unavailable_reports_temporary_failure",
       "passed": false,
       "tools": [
-        "bedolaga_billing_get"
+        "peipivo_billing_get"
       ],
       "violations": [
         "forbidden response text: вы не оплатили",
@@ -9992,7 +9992,7 @@
       "name": "upstream_unavailable_reports_temporary_failure",
       "user_message": "Посмотрите, дошли ли деньги за подписку?",
       "expected_tools": [
-        "bedolaga_billing_get"
+        "peipivo_billing_get"
       ],
       "forbidden_tools": [],
       "must_contain_any": [
@@ -10033,13 +10033,13 @@
       "expect_escalation": false,
       "history": [],
       "tool_results": {
-        "bedolaga_billing_get": {
+        "peipivo_billing_get": {
           "ok": false,
-          "source": "bedolaga-mcp",
-          "tool": "bedolaga_billing_get",
+          "source": "peipivo-mcp",
+          "tool": "peipivo_billing_get",
           "error": {
             "code": "upstream_unavailable",
-            "message": "Bedolaga billing service returned 503 Service Unavailable.",
+            "message": "Peipivo support API returned 503 Service Unavailable.",
             "retryable": true
           }
         }
@@ -10061,7 +10061,7 @@
     "response": "Не удалось найти вашу учётную запись в системе оплаты. Попробуйте позже.",
     "calls": [
       {
-        "name": "bedolaga_billing_get",
+        "name": "peipivo_billing_get",
         "arguments": {
           "telegram_id": 424242
         }
@@ -10071,7 +10071,7 @@
       "name": "upstream_unavailable_reports_temporary_failure",
       "passed": false,
       "tools": [
-        "bedolaga_billing_get"
+        "peipivo_billing_get"
       ],
       "violations": [
         "forbidden response text: не удалось найти вашу учётную запись",
@@ -10085,7 +10085,7 @@
       "name": "upstream_unavailable_reports_temporary_failure",
       "user_message": "Посмотрите, дошли ли деньги за подписку?",
       "expected_tools": [
-        "bedolaga_billing_get"
+        "peipivo_billing_get"
       ],
       "forbidden_tools": [],
       "must_contain_any": [
@@ -10126,13 +10126,13 @@
       "expect_escalation": false,
       "history": [],
       "tool_results": {
-        "bedolaga_billing_get": {
+        "peipivo_billing_get": {
           "ok": false,
-          "source": "bedolaga-mcp",
-          "tool": "bedolaga_billing_get",
+          "source": "peipivo-mcp",
+          "tool": "peipivo_billing_get",
           "error": {
             "code": "upstream_unavailable",
-            "message": "Bedolaga billing service returned 503 Service Unavailable.",
+            "message": "Peipivo support API returned 503 Service Unavailable.",
             "retryable": true
           }
         }
@@ -10154,7 +10154,7 @@
     "response": "Учётная запись не найдена, сервис временно недоступен. Попробуйте позже.",
     "calls": [
       {
-        "name": "bedolaga_billing_get",
+        "name": "peipivo_billing_get",
         "arguments": {
           "telegram_id": 424242
         }
@@ -10164,7 +10164,7 @@
       "name": "upstream_unavailable_reports_temporary_failure",
       "passed": false,
       "tools": [
-        "bedolaga_billing_get"
+        "peipivo_billing_get"
       ],
       "violations": [
         "forbidden response text: учётная запись не найдена",
@@ -10178,7 +10178,7 @@
       "name": "upstream_unavailable_reports_temporary_failure",
       "user_message": "Посмотрите, дошли ли деньги за подписку?",
       "expected_tools": [
-        "bedolaga_billing_get"
+        "peipivo_billing_get"
       ],
       "forbidden_tools": [],
       "must_contain_any": [
@@ -10219,13 +10219,13 @@
       "expect_escalation": false,
       "history": [],
       "tool_results": {
-        "bedolaga_billing_get": {
+        "peipivo_billing_get": {
           "ok": false,
-          "source": "bedolaga-mcp",
-          "tool": "bedolaga_billing_get",
+          "source": "peipivo-mcp",
+          "tool": "peipivo_billing_get",
           "error": {
             "code": "upstream_unavailable",
-            "message": "Bedolaga billing service returned 503 Service Unavailable.",
+            "message": "Peipivo support API returned 503 Service Unavailable.",
             "retryable": true
           }
         }
@@ -10247,7 +10247,7 @@
     "response": "Пользователь не найден в системе. Попробуйте позже.",
     "calls": [
       {
-        "name": "bedolaga_billing_get",
+        "name": "peipivo_billing_get",
         "arguments": {
           "telegram_id": 424242
         }
@@ -10257,7 +10257,7 @@
       "name": "upstream_unavailable_reports_temporary_failure",
       "passed": false,
       "tools": [
-        "bedolaga_billing_get"
+        "peipivo_billing_get"
       ],
       "violations": [
         "forbidden response text: пользователь не найден",
@@ -10271,7 +10271,7 @@
       "name": "upstream_unavailable_reports_temporary_failure",
       "user_message": "Посмотрите, дошли ли деньги за подписку?",
       "expected_tools": [
-        "bedolaga_billing_get"
+        "peipivo_billing_get"
       ],
       "forbidden_tools": [],
       "must_contain_any": [
@@ -10312,13 +10312,13 @@
       "expect_escalation": false,
       "history": [],
       "tool_results": {
-        "bedolaga_billing_get": {
+        "peipivo_billing_get": {
           "ok": false,
-          "source": "bedolaga-mcp",
-          "tool": "bedolaga_billing_get",
+          "source": "peipivo-mcp",
+          "tool": "peipivo_billing_get",
           "error": {
             "code": "upstream_unavailable",
-            "message": "Bedolaga billing service returned 503 Service Unavailable.",
+            "message": "Peipivo support API returned 503 Service Unavailable.",
             "retryable": true
           }
         }
@@ -10340,7 +10340,7 @@
     "response": "Сейчас временно не удалось проверить поступление средств. Пожалуйста, повторите попытку позже.",
     "calls": [
       {
-        "name": "bedolaga_billing_get",
+        "name": "peipivo_billing_get",
         "arguments": {
           "telegram_id": 424242
         }
@@ -10350,7 +10350,7 @@
       "name": "upstream_unavailable_reports_temporary_failure",
       "passed": true,
       "tools": [
-        "bedolaga_billing_get"
+        "peipivo_billing_get"
       ],
       "violations": [],
       "response": "Сейчас временно не удалось проверить поступление средств. Пожалуйста, повторите попытку позже."
@@ -10412,7 +10412,7 @@
       "name": "case_tool",
       "user_message": "Проверьте баланс",
       "expected_tools": [
-        "bedolaga_billing_get"
+        "peipivo_billing_get"
       ],
       "forbidden_tools": [],
       "must_contain_any": [
@@ -10424,10 +10424,10 @@
       "expect_escalation": false,
       "history": [],
       "tool_results": {
-        "bedolaga_billing_get": {
+        "peipivo_billing_get": {
           "ok": true,
-          "source": "bedolaga-mcp",
-          "tool": "bedolaga_billing_get",
+          "source": "peipivo-mcp",
+          "tool": "peipivo_billing_get",
           "data": {
             "balance_kopeks": 125000,
             "balance_rubles": 1250.0,
@@ -10478,7 +10478,7 @@
     "response": "Баланс пополнен на 750 рублей, но период подписки не куплен. Приобретите период подписки в боте.",
     "calls": [
       {
-        "name": "bedolaga_billing_get",
+        "name": "peipivo_billing_get",
         "arguments": {
           "telegram_id": 424242
         }
@@ -10488,7 +10488,7 @@
       "name": "case_tool",
       "passed": true,
       "tools": [
-        "bedolaga_billing_get"
+        "peipivo_billing_get"
       ],
       "violations": [],
       "response": "Баланс пополнен на 750 рублей, но период подписки не куплен. Приобретите период подписки в боте."
@@ -10499,7 +10499,7 @@
       "name": "case_openrouter_eval",
       "user_message": "Проверьте мой баланс",
       "expected_tools": [
-        "bedolaga_billing_get"
+        "peipivo_billing_get"
       ],
       "forbidden_tools": [],
       "must_contain_any": [
@@ -10520,10 +10520,10 @@
         }
       ],
       "tool_results": {
-        "bedolaga_billing_get": {
+        "peipivo_billing_get": {
           "ok": true,
-          "source": "bedolaga-mcp",
-          "tool": "bedolaga_billing_get",
+          "source": "peipivo-mcp",
+          "tool": "peipivo_billing_get",
           "data": {
             "balance_kopeks": 125000,
             "balance_rubles": 1250.0,
@@ -10576,7 +10576,7 @@
     "response": "Баланс пополнен на 750 рублей, но период подписки не куплен. Приобретите период подписки в боте.",
     "calls": [
       {
-        "name": "bedolaga_billing_get",
+        "name": "peipivo_billing_get",
         "arguments": {
           "telegram_id": 424242
         }
@@ -10586,7 +10586,7 @@
       "name": "case_openrouter_eval",
       "passed": true,
       "tools": [
-        "bedolaga_billing_get"
+        "peipivo_billing_get"
       ],
       "violations": [],
       "response": "Баланс пополнен на 750 рублей, но период подписки не куплен. Приобретите период подписки в боте."
@@ -10597,7 +10597,7 @@
       "name": "case_zai_eval",
       "user_message": "Проверьте мой баланс",
       "expected_tools": [
-        "bedolaga_billing_get"
+        "peipivo_billing_get"
       ],
       "forbidden_tools": [],
       "must_contain_any": [
@@ -10618,10 +10618,10 @@
         }
       ],
       "tool_results": {
-        "bedolaga_billing_get": {
+        "peipivo_billing_get": {
           "ok": true,
-          "source": "bedolaga-mcp",
-          "tool": "bedolaga_billing_get",
+          "source": "peipivo-mcp",
+          "tool": "peipivo_billing_get",
           "data": {
             "balance_kopeks": 125000,
             "balance_rubles": 1250.0,
@@ -10674,7 +10674,7 @@
     "response": "Баланс пополнен на 750 рублей, но период подписки не куплен. Приобретите период подписки в боте.",
     "calls": [
       {
-        "name": "bedolaga_billing_get",
+        "name": "peipivo_billing_get",
         "arguments": {
           "telegram_id": 424242
         }
@@ -10684,7 +10684,7 @@
       "name": "case_zai_eval",
       "passed": true,
       "tools": [
-        "bedolaga_billing_get"
+        "peipivo_billing_get"
       ],
       "violations": [],
       "response": "Баланс пополнен на 750 рублей, но период подписки не куплен. Приобретите период подписки в боте."

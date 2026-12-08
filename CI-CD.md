@@ -15,8 +15,8 @@ push → SupportAiBot (master)
 push → mcp-remnawave (main)
   └─ build → GitHub Release (mcp-release.zip) + mitetenov/remnawave-mcp:latest + :v{version} + :{sha}
 
-push → bedolaga-mcp (main)
-  └─ build → mitetenov/bedolaga-mcp:{sha} + :{version}      (тега :latest нет)
+push → peipivo-mcp (main)
+  └─ build → mitetenov/peipivo-mcp:latest + :{version} + :{sha}
 ```
 
 ## SupportAiBot
@@ -88,17 +88,17 @@ push → bedolaga-mcp (main)
 Dockerfile SupportAiBot его не скачивает, MCP запускается отдельным сервисом
 `mcp-remnawave` из compose.
 
-### Обновление до MCP SDK v2 (MCP 3.3.0 / Bedolaga 1.2.0)
+### Обновление MCP-серверов
 
 Порядок миграции на сервере:
 
 ```bash
 cd /root/supportBot
-cp .env .env.pre-mcp-sdk-v2
+cp .env .env.before-mcp-update
 sed -i 's/^MCP_TAG=.*/MCP_TAG=v3.3.0/' .env
-sed -i 's/^BEDOLAGA_MCP_TAG=.*/BEDOLAGA_MCP_TAG=1.2.0/' .env
-docker compose pull mcp-remnawave bedolaga-mcp
-docker compose up -d --wait mcp-remnawave bedolaga-mcp
+sed -i 's/^PEIPIVO_MCP_TAG=.*/PEIPIVO_MCP_TAG=2.0.0/' .env
+docker compose pull mcp-remnawave peipivo-mcp
+docker compose up -d --wait mcp-remnawave peipivo-mcp
 docker compose pull support-bot
 docker compose up -d --wait --no-deps support-bot
 ```
@@ -107,54 +107,47 @@ docker compose up -d --wait --no-deps support-bot
 - После деплоя обеих версий перезапуск бота `docker compose restart support-bot` безопасен и не перезапускает MCP.
 - При независимом откате любого компонента fallback отрабатывает автоматически.
 
-## bedolaga-mcp
+## peipivo-mcp
 
-Живёт в [mitetenov/bedolaga-mcp](https://github.com/mitetenov/bedolaga-mcp),
-собирается своим CI (Python). Образ публикуется **только** `:{sha}` и
-`:{version}` — тега `:latest` нет, поэтому тег обязательно закрепляется в
-`.env` через `BEDOLAGA_MCP_TAG`.
-
-Теги образа: `:{sha}`, `:{version}` (без `:latest`).
+Живёт в [mitetenov/peipivo-mcp](https://github.com/mitetenov/peipivo-mcp),
+собирается своим CI (Go). Читает служебное API backend peipivobot
+(`PEIPIVO_SUPPORT_API_URL`, `PEIPIVO_SUPPORT_API_KEY`). Тег образа
+закрепляется в `.env` через `PEIPIVO_MCP_TAG`.
 
 ### Обновление и откат
 
-Порядок миграции на сервере:
-
 ```bash
 cd /root/supportBot
-cp .env .env.pre-bedolaga-mcp
-sed -i 's/^BEDOLAGA_MCP_TAG=.*/BEDOLAGA_MCP_TAG=<новый тег>/' .env
-docker compose pull bedolaga-mcp
-docker compose up -d --wait bedolaga-mcp
+cp .env .env.before-peipivo-mcp
+sed -i 's/^PEIPIVO_MCP_TAG=.*/PEIPIVO_MCP_TAG=<новый тег>/' .env
+docker compose pull peipivo-mcp
+docker compose up -d --wait peipivo-mcp
 # проверьте health и список инструментов (внутренняя сеть), затем бот:
 docker compose pull support-bot
 docker compose up -d --wait support-bot
 ```
 
-- Сначала обновляется образ Bedolaga MCP и проверяются его health
+- Сначала обновляется образ Peipivo MCP и проверяются его health
   (`GET /health`) и список инструментов — только затем бот с новым
   allowlist/промптом.
 - Откат supportBot (`BOT_TAG` на предыдущий тег) не требует отката
-  `mcp-remnawave`: образы и инструменты независимы, каждый сервис держит свой
+  MCP-серверов: образы и инструменты независимы, каждый сервис держит свой
   тег. Связка «новый MCP + старый бот» допустима: старый allowlist просто не
   увидит новые инструменты.
-- `bedolaga-mcp` живёт только во внутренней сети compose; host-порт не
+- `peipivo-mcp` живёт только во внутренних сетях compose; host-порт не
   публикуется.
-- **Rollback интеграции:** выключение `BEDOLAGA_MCP_ENABLED=false` в `.env` и
-  перезапуск бота возвращают его в Remnawave-only режим — Bedolaga MCP не
-  подключается, его инструменты исчезают из allowlist. База данных и финансовые
-  данные не меняются (MCP read-only), а webhook/poller тикеты
-  (`BEDOLAGA_ENABLED`) управляются отдельным флагом. Образ `bedolaga-mcp` можно
-  не удалять из compose — при выключенном флаге бот его не использует.
+- **Rollback интеграции:** `PEIPIVO_MCP_ENABLED=false` в `.env` и перезапуск
+  бота возвращают его в Remnawave-only режим. MCP read-only, база данных и
+  финансовые данные не меняются; обработка тикетов Peipivo от флага не зависит.
 
 ## Docker-образы
 
-| | Бот | MCP (Remnawave) | MCP (Bedolaga) |
+| | Бот | MCP (Remnawave) | MCP (Peipivo) |
 |---|---|---|---|
-| Репозиторий | `mitetenov/supportbot` | `mitetenov/remnawave-mcp` | `mitetenov/bedolaga-mcp` |
-| Теги | `latest`, `:{version}`, `:{sha}` | `latest`, `:v{version}`, `:{sha}` | `:{version}`, `:{sha}` (без `:latest`) |
-| Платформы | `linux/amd64`, `linux/arm64` | `linux/amd64` | — |
-| Кэш | GitHub Actions Cache (`type=gha, mode=max`) | нет | нет |
+| Репозиторий | `mitetenov/supportbot` | `mitetenov/remnawave-mcp` | `mitetenov/peipivo-mcp` |
+| Теги | `latest`, `:{version}`, `:{sha}` | `latest`, `:v{version}`, `:{sha}` | `latest`, `:{version}`, `:{sha}` |
+| Платформы | `linux/amd64`, `linux/arm64` | `linux/amd64` | `linux/amd64` |
+| Кэш | GitHub Actions Cache (`type=gha, mode=max`) | нет | GitHub Actions Cache |
 
 > Образ mcp-remnawave собирается без `platforms:`, то есть только под архитектуру раннера —
 > `linux/amd64`. На arm64-хосте он пойдёт через эмуляцию (или не запустится
@@ -165,8 +158,8 @@ docker compose up -d --wait support-bot
 
 | Secret | Где хранится | Назначение |
 |--------|-------------|------------|
-| `DOCKER_USERNAME` | SupportAiBot + mcp-remnawave + bedolaga-mcp | Логин Docker Hub |
-| `DOCKER_TOKEN` | SupportAiBot + mcp-remnawave + bedolaga-mcp | Токен Docker Hub |
+| `DOCKER_USERNAME` | SupportAiBot + mcp-remnawave + peipivo-mcp | Логин Docker Hub |
+| `DOCKER_TOKEN` | SupportAiBot + mcp-remnawave + peipivo-mcp | Токен Docker Hub |
 | `SERVER_HOST` / `SERVER_USER` / `SERVER_SSH_KEY` / `SERVER_PORT` | SupportAiBot | Доступ для ручного деплоя по SSH |
 
 Current standard: Go 1.27.3, Ubuntu 26.04, SHA-pinned Actions, module tidy/verify,

@@ -1,8 +1,8 @@
 {
   "PROFILE_PANEL_TOOLS": [
-    "bedolaga_user_get",
-    "bedolaga_billing_get",
-    "bedolaga_subscription_get",
+    "peipivo_user_get",
+    "peipivo_billing_get",
+    "peipivo_subscription_get",
     "users_get_by_telegram_id",
     "users_get_subscription_url_by_telegram_id",
     "subscriptions_get_by_user_id"
@@ -204,5 +204,5 @@
   ],
   "trace": [],
   "texts": [],
-  "internal_language_pattern": "\\b(?:remnawave|ремнав[еэ]йв\\w*|bedolaga\\w*|бедолаг\\w*|панел\\w*|биллинг\\w*|нод(?:а|ы|е|у|ой|ам|ами|ах)?|mcp|api|hwid|user_?id|telegram_id|bot_record_\\w+|tariff_id|tariff_name|expireAt|uuid|expired|disabled|limited|active|user_not_found|upstream_unavailable|identity_unavailable)\\b|\\b(?:bedolaga|users|subscriptions|nodes|bandwidth|hwid)_\\w+\\b"
+  "internal_language_pattern": "\\b(?:remnawave|ремнав[еэ]йв\\w*|панел\\w*|биллинг\\w*|нод(?:а|ы|е|у|ой|ам|ами|ах)?|mcp|api|hwid|user_?id|telegram_id|bot_record_\\w+|tariff_id|tariff_name|expireAt|uuid|expired|disabled|limited|active|user_not_found|upstream_unavailable|identity_unavailable)\\b|\\b(?:peipivo|users|subscriptions|nodes|bandwidth|hwid)_\\w+\\b"
 }

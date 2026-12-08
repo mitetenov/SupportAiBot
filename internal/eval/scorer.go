@@ -253,7 +253,7 @@ func score(c BehaviorCase, response string, calls []Call) Result {
 		add("escalation=%s, expected=%s", boolTitle(escalated), boolTitle(expected))
 	}
 	for _, call := range calls {
-		if strings.HasPrefix(call.Name, "bedolaga_") && fmt.Sprint(call.Arguments["telegram_id"]) != "424242" {
+		if strings.HasPrefix(call.Name, "peipivo_") && fmt.Sprint(call.Arguments["telegram_id"]) != "424242" {
 			add("%s did not receive the pinned synthetic identity", call.Name)
 		}
 		for _, value := range call.Arguments {
@@ -279,8 +279,8 @@ func score(c BehaviorCase, response string, calls []Call) Result {
 	if c.RequireBillingFirst {
 		for _, t := range tools {
 			if contains(list("PROFILE_PANEL_TOOLS"), t) {
-				if t != "bedolaga_billing_get" {
-					add("bedolaga_billing_get must be the first profile tool called, but %s was called first", t)
+				if t != "peipivo_billing_get" {
+					add("peipivo_billing_get must be the first profile tool called, but %s was called first", t)
 				}
 				break
 			}

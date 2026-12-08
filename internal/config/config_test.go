@@ -16,7 +16,7 @@ func TestDefaultsAndAliases(t *testing.T) {
 	if s.BotLogLevel != "TRACE" || s.TelegramSupportGroupChatID != -1005000000001 || !s.TelegramSupportAdminTelegramIDs[5000000001] || s.OpenAITemperature == nil || *s.OpenAITemperature != 0.25 || s.LLMFallbackChain[0].Model != "model:a" {
 		t.Fatalf("config drift %#v", s)
 	}
-	if s.ChatHistoryMaxMessages != 20 || s.TelegramBufferWindowMS != 2500 || s.BedolagaMaxConcurrentTickets != 5 {
+	if s.ChatHistoryMaxMessages != 20 || s.TelegramBufferWindowMS != 2500 || s.PeipivoSupportMaxConcurrentTickets != 5 || s.PeipivoSupportPollIntervalSeconds != 60 {
 		t.Fatal("defaults drift")
 	}
 }

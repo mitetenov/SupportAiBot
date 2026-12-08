@@ -4,8 +4,8 @@ Telegram-бот первой линии поддержки VPN-сервиса. �
 вопросы, помогает проверить подписку и подключение, принимает скриншоты и при
 необходимости передаёт диалог живому оператору.
 
-Бот работает с обращениями из Telegram и, опционально, с тикетами из кабинета
-[Bedolaga](https://github.com/fr1ngg/remnawave-bedolaga-telegram-bot).
+Бот работает с обращениями из Telegram и, опционально, с тикетами поддержки
+Peipivo Mini App и веб-кабинета (backend peipivobot).
 
 Основной процесс бота написан на Go и запускается бинарником `/app/supportbot`.
 Существующие переменные `.env`, PostgreSQL/pgvector, FAQ и независимые MCP-сервисы
@@ -26,7 +26,7 @@ Telegram-бот первой линии поддержки VPN-сервиса. �
 - Команда оператора для запроса ответа у модели прямо из топика поддержки.
 - Статистика использования и список частых вопросов, на которые не хватило
   базы знаний.
-- Автоматическая обработка тикетов Bedolaga.
+- Автоматическая обработка тикетов Peipivo Mini App и кабинета.
 
 Персональные данные всегда запрашиваются для реального отправителя сообщения.
 Пользователь или модель не могут подставить чужой Telegram ID и получить данные
@@ -47,15 +47,16 @@ Telegram-бот первой линии поддержки VPN-сервиса. �
 вопрос. Голосовые сообщения, видео, документы и стикеры бот не распознаёт, но
 пересылает оператору вместе с обращением.
 
-## Два MCP: Remnawave и Bedolaga
+## Два MCP: Remnawave и Peipivo
 
 Бот подключается к двум независимым MCP-серверам. У каждого свой клиент, своя
 MCP-сессия и свой allowlist инструментов.
 
 ```
-LLM ──► McpRouter ──┬──► bedolaga-mcp ──► Bedolaga Bot API
-                    │        │  баланс, платежи, покупки, рефералы
-                    │        │  (http://bedolaga-mcp:3100, только внутренняя сеть)
+LLM ──► McpRouter ──┬──► peipivo-mcp ──► служебное API backend peipivobot
+                    │        │  аккаунт, баланс, платежи, подписки, тикеты,
+                    │        │  рефералы, подарки
+                    │        │  (http://peipivo-mcp:3100, только внутренняя сеть)
                     │
                     └──► mcp-remnawave ──► Remnawave panel
                              │  состояние панели, узлы, HWID
@@ -71,95 +72,82 @@ LLM ──► McpRouter ──┬──► bedolaga-mcp ──► Bedolaga Bot A
   Отдельный scoped-инструмент отдаёт модели только URL подписки текущего
   Telegram-пользователя, чтобы бот мог вернуть ссылку по запросу. Поднимается
   всегда.
-- **Bedolaga MCP** — персональные данные Bedolaga: баланс, платежи, покупки,
-  рефералы. Включается флагом `BEDOLAGA_MCP_ENABLED` (в `.env`) — это личные
-  MCP-инструменты для Telegram-поддержки. НЕ путать с `BEDOLAGA_ENABLED`,
-  который включает webhook/poller обработку тикетов и прямой Bedolaga Web API
-  client (см. раздел «Тикеты Bedolaga»).
+- **Peipivo MCP** — данные аккаунта Peipivo: баланс, платежи, покупки,
+  подписки, тикеты, рефералы и подарки. Читает служебное API backend
+  (`/internal/support/accounts/...`) по `PEIPIVO_SUPPORT_API_URL` и
+  `PEIPIVO_SUPPORT_API_KEY`. Включается флагом `PEIPIVO_MCP_ENABLED`. Обработка
+  тикетов (см. «Тикеты Peipivo») от этого флага не зависит.
 
 Идентичность всегда пинится системой и никогда не приходит от модели:
 положительный `telegram_id` из аутентифицированного Telegram update, либо
-внутренний `user_id` кабинета для email-only тикета (абсолютное значение его
-отрицательного synthetic conversation key). Для email-only тикетов Bedolaga-данные
-доступны (пинится внутренний `user_id`), а Remnawave-инструменты панели вернут
-`identity_unavailable` — у такого пользователя нет Telegram-идентичности и
-доказанной записи в панели.
+внутренний `user_id` Peipivo для тикета аккаунта без Telegram (абсолютное
+значение отрицательного synthetic conversation key). Для таких тикетов данные
+Peipivo доступны (пинится `user_id`), а Remnawave-инструменты панели вернут
+`identity_unavailable` — у пользователя нет Telegram-идентичности.
 
 ### Версионная совместимость
 
 | Компонент | Версия | Протокол |
 |---|---|---|
 | supportBot | `2.0.1` (Go MCP SDK `1.7.0`, modern с legacy fallback) | `2026-07-28` (fallback до `2025-11-25`) |
-| bedolaga-mcp | Независимый Go-сервис | Современный MCP с legacy-совместимостью |
-| Bedolaga Bot API (upstream) | commit `49b05d5`, приложение `4.1.0` | — |
+| peipivo-mcp | `2.0.0`, независимый Go-сервис | Современный MCP с legacy-совместимостью |
+| backend peipivobot | служебное API `/internal/support` с маршрутами аккаунта | — |
 | mcp-remnawave | Независимый Go-сервис | Современный MCP с legacy-совместимостью |
 
-Контракт и decision table Bedolaga MCP описаны в `README.md` репозитория
-bedolaga-mcp.
+Контракт инструментов описан в `README.md` репозитория peipivo-mcp, маршруты
+служебного API — в `docs/SUPPORT.md` backend peipivobot.
 
-В версии `1.2.0` supportBot ожидает только следующие read-only инструменты
-Bedolaga: `bedolaga_user_get`, `bedolaga_billing_get`,
-`bedolaga_referrals_get`, `bedolaga_subscription_get`,
-`bedolaga_tickets_get`, `bedolaga_payment_status_get`,
-`bedolaga_promocode_check`, `bedolaga_gifts_get`. Старые имена
-`bedolaga_balance`, `bedolaga_transactions` и `bedolaga_subscription` в
-allowlist не входят.
+supportBot ожидает только следующие read-only инструменты Peipivo:
+`peipivo_user_get`, `peipivo_billing_get`, `peipivo_referrals_get`,
+`peipivo_subscription_get`, `peipivo_tickets_get`,
+`peipivo_payment_status_get`, `peipivo_gifts_get`. Промокодов в Peipivo нет,
+поэтому инструмента для них тоже нет.
 
 ### Частичная деградация
 
 После старта, если один MCP умирает, бот продолжает работать на втором:
-жив `mcp-remnawave` — работают инструменты панели; жив `bedolaga-mcp` —
-работают персональные инструменты. `depends_on: service_healthy` в compose
+жив `mcp-remnawave` — работают инструменты панели; жив `peipivo-mcp` —
+работают инструменты аккаунта. `depends_on: service_healthy` в compose
 требует, чтобы оба MCP были здоровы до старта бота — это про порядок запуска,
-а не про время жизни. Если Bedolaga MCP не нужен совсем, уберите сервис
-`bedolaga-mcp` и его запись в `depends_on` бота: при
-`BEDOLAGA_MCP_ENABLED=false` бот его и так не использует.
+а не про время жизни. Если Peipivo MCP не нужен, уберите сервис `peipivo-mcp`
+и его запись в `depends_on` бота: при `PEIPIVO_MCP_ENABLED=false` бот его и
+так не использует.
 
 ### Обновление и откат
 
 Каждый MCP — отдельный образ со своим тегом:
 
 - `mitetenov/remnawave-mcp:${MCP_TAG}` (по умолчанию `v3.3.0`)
-- `mitetenov/bedolaga-mcp:${BEDOLAGA_MCP_TAG}` (по умолчанию `1.2.0`, публикуется только `:{sha}` и `:{version}`, тега `:latest` нет).
+- `mitetenov/peipivo-mcp:${PEIPIVO_MCP_TAG}` (по умолчанию `2.0.0`; публикуются `:latest`, `:{version}` и `:{sha}`).
 
-Порядок сервер-first обновления стека:
+Порядок обновления стека:
 
 ```bash
 cd /root/supportBot
-cp .env .env.pre-mcp-sdk-v2
-# Задайте в .env: MCP_TAG=v3.3.0, BEDOLAGA_MCP_TAG=1.2.0 и новый BOT_TAG
-docker compose pull mcp-remnawave bedolaga-mcp
-docker compose up -d --wait mcp-remnawave bedolaga-mcp
+cp .env .env.before-update
+# Задайте в .env MCP_TAG, PEIPIVO_MCP_TAG и новый BOT_TAG
+docker compose pull mcp-remnawave peipivo-mcp
+docker compose up -d --wait mcp-remnawave peipivo-mcp
 docker compose pull support-bot
 docker compose up -d --wait --no-deps support-bot
 ```
 
-Сначала разворачиваются новые образы MCP-серверов (они обслуживают старый клиент через legacy path), затем — новый supportBot.
+Сначала разворачиваются MCP-серверы, затем supportBot.
 
 **Сценарии независимого отката:**
 
-1. **Сбой только бота:** вернуть предыдущий `BOT_TAG` в `.env` и выполнить `docker compose up -d --wait --no-deps support-bot`. MCP-серверы v2 остаются нетронутыми.
-2. **Сбой одного из MCP-серверов:** вернуть тег этого сервера на предыдущую версию (`v3.2.1` для Remnawave или `1.1.0` для Bedolaga). Новый MCP-клиент supportBot автоматически откатится на legacy initialize handshake.
-3. **Полный откат:** восстановить `.env.pre-mcp-sdk-v2` и пересоздать только три затронутых сервиса (`mcp-remnawave`, `bedolaga-mcp`, `support-bot`). База данных PostgreSQL и тома данных не затрагиваются.
-
-**Rollback интеграции целиком:** выключение `BEDOLAGA_MCP_ENABLED=false`
-возвращает бота в Remnawave-only режим — Bedolaga MCP не подключается, его
-инструменты исчезают из allowlist. Пользовательская база и финансовые данные не
-меняются: Bedolaga MCP read-only и не хранит состояние, а webhook/poller
-обработка тикетов (`BEDOLAGA_ENABLED`) управляется отдельным флагом.
+1. **Сбой только бота:** вернуть предыдущий `BOT_TAG` в `.env` и выполнить `docker compose up -d --wait --no-deps support-bot`.
+2. **Сбой одного из MCP-серверов:** вернуть тег этого сервера на предыдущую версию.
+3. **Отключение данных аккаунта:** `PEIPIVO_MCP_ENABLED=false` возвращает бота в Remnawave-only режим. Peipivo MCP read-only и не хранит состояние; обработка тикетов продолжает работать.
 
 ### Эксплуатационная граница
 
-- Для MCP создавайте **отдельный** Bedolaga Web API-токен и указывайте его в
-  `BEDOLAGA_API_KEY`. Сейчас `bedolaga-mcp` и webhook/poller-интеграция читают
-  один и тот же файл `.env` (env_file), поэтому обе используют одну переменную
-  `BEDOLAGA_API_KEY`. Не включайте `BEDOLAGA_ENABLED` и MCP одновременно, если
-  им нужны разные токены; для параллельной работы заведите отдельную переменную
-  для MCP и переопределите ключ в environment сервиса.
-- MCP-сервис работает только во внутренней Docker-сети: порт на host не
-  публикуется, доступа извне к нему нет.
-- У актуальной токен-модели Bedolaga нет scopes: allowlist MCP ограничивает
-  поверхность LLM, но не является полной границей, если сам процесс MCP будет
+- `peipivo-mcp` и обработка тикетов читают один `.env` и используют один ключ
+  `PEIPIVO_SUPPORT_API_KEY` (равен `SUPPORT_BOT_API_KEY` в backend).
+- MCP-сервис работает только во внутренних Docker-сетях: порт на host не
+  публикуется. Backend peipivobot должен быть доступен из сети `peipivo-mcp`.
+- Служебный ключ не делится на scopes: allowlist MCP ограничивает поверхность
+  LLM, но не является полной границей, если сам процесс MCP будет
   скомпрометирован.
 
 ## Быстрый старт
@@ -449,7 +437,7 @@ Z.AI использует нативные параметры `thinking` и `rea
 | `PGVECTOR_PORT` | `5432` | Порт базы данных |
 | `BOT_TAG` | `latest` | Тег образа бота |
 | `MCP_TAG` | `v3.3.0` | Тег образа интеграции с Remnawave |
-| `BEDOLAGA_MCP_TAG` | `1.2.0` | Тег образа bedolaga-mcp (только `:{sha}` / `:{version}`, без `:latest`) |
+| `PEIPIVO_MCP_TAG` | `2.0.0` | Тег образа peipivo-mcp |
 
 ## Использование в Telegram
 
@@ -512,129 +500,69 @@ docker build -t mitetenov/supportbot:latest .
 docker compose up -d --wait support-bot
 ```
 
-## Тикеты Bedolaga
+## Тикеты Peipivo
 
-Бот отвечает на обращения, которые пользователи создают через кабинет
-Bedolaga. Ответ появляется в тикете от имени поддержки, а пользователь получает
-обычное уведомление Bedolaga. Копия обращения и ответа отправляется в
-форум-группу поддержки.
+Бот отвечает на обращения, которые пользователи создают в разделе «Поддержка»
+Peipivo Mini App или веб-кабинета. Ответ появляется в тикете от имени
+поддержки. Для каждого тикета бот создаёт отдельный топик «Peipivo №…» в
+форум-группе поддержки и зеркалирует туда вопрос и ответ.
 
 ### Что получает пользователь и оператор
 
-- Бот отвечает на новые тикеты и новые сообщения в открытых тикетах.
-- Для пользователей с привязанным Telegram используются история диалога и
-  доступные данные Remnawave.
-- Пользователи, зарегистрированные только по email или OAuth, получают общую
-  консультацию и персональные данные Bedolaga (баланс, платежи, покупки,
-  рефералы — через пининг внутреннего `user_id`), но без данных панели
-  Remnawave: её инструменты для такого тикета возвращают `identity_unavailable`.
-- Скриншоты учитываются, если выбранная модель поддерживает изображения, и
-  всегда зеркалятся в операторский топик.
+- Бот отвечает на новые тикеты и новые сообщения в открытых тикетах. В вопрос
+  модели попадают тема тикета и последние сообщения пользователя.
+- Для пользователей с привязанным Telegram доступны данные Peipivo и
+  Remnawave; для аккаунтов без Telegram — только данные Peipivo (по
+  закреплённому `user_id`).
+- Тикеты принимают только текст.
 - Когда нужен человек, тикет получает высокий приоритет, а оператор видит
   уведомление в группе поддержки.
-- Пока оператор ведёт диалог, бот передаёт новые сообщения в топик поддержки.
+- Пока оператор ведёт диалог, бот передаёт новые сообщения в топик тикета.
   После 30 минут без ответа оператора бот может ответить на следующее сообщение
   пользователя. Переданные оператору сообщения остаются у оператора.
 - Бот периодически проверяет открытые тикеты, поэтому пропущенное уведомление
-  от Bedolaga не приводит к потере обращения.
+  не приводит к потере обращения.
 
 ### Настройка
 
 > **Перед первым включением разберите старые тикеты.** Бот обработает все
-> тикеты в статусах `open` и `pending`, включая старые. Закройте ненужные
-> обращения и включайте интеграцию на контролируемой очереди.
+> тикеты в статусах `open` и `pending`, включая старые.
 
-1. В админке Bedolaga создайте API-токен и придумайте отдельный секрет для
-   вебхуков. Добавьте в `.env` бота:
+1. Добавьте в `.env` бота:
 
 ```env
-BEDOLAGA_ENABLED=true
-BEDOLAGA_API_URL=https://bedolaga.example.com
-BEDOLAGA_API_KEY=your_bedolaga_api_key
-BEDOLAGA_WEBHOOK_SECRET=your_random_webhook_secret
-BEDOLAGA_WEBHOOK_PATH=/bedolaga/webhook
-BEDOLAGA_WEBHOOK_BIND=127.0.0.1
-BEDOLAGA_POLL_INTERVAL_SECONDS=60
-BEDOLAGA_MAX_CONCURRENT_TICKETS=5
+PEIPIVO_SUPPORT_API_URL=http://peipivo-bot:8080/internal/support
+PEIPIVO_SUPPORT_API_KEY=same_as_SUPPORT_BOT_API_KEY
+PEIPIVO_SUPPORT_POLL_INTERVAL_SECONDS=60
+PEIPIVO_SUPPORT_MAX_CONCURRENT_TICKETS=5
 ```
 
-`BEDOLAGA_API_URL` должен быть доступен с сервера support-бота. Bedolaga и
-support-бот могут находиться на разных серверах.
+Без `PEIPIVO_SUPPORT_API_URL` обработка тикетов выключена.
 
-2. Откройте webhook-порт бота с помощью оверлея:
+2. Необязательно: для мгновенной доставки задайте одинаковый секрет (не короче
+   32 символов) в `PEIPIVO_SUPPORT_WEBHOOK_SECRET` бота и
+   `SUPPORT_BOT_WEBHOOK_SECRET` backend, а в `SUPPORT_BOT_WEBHOOK_URL` backend —
+   адрес бота с путём `/peipivo/tickets/webhook`. Если backend ходит к боту не
+   по общей Docker-сети, опубликуйте порт оверлеем:
 
 ```bash
-docker compose -f docker-compose.yml -f docker-compose.bedolaga.yml up -d
+docker compose -f docker-compose.yml -f docker-compose.webhook.yml up -d
 ```
 
-По умолчанию порт `8080` публикуется только на `127.0.0.1`. Настройте HTTPS
-reverse proxy с публичным или приватным адресом, например
-`https://support.example.com/bedolaga/webhook`.
+По умолчанию порт `8080` публикуется только на `127.0.0.1`
+(`PEIPIVO_WEBHOOK_BIND`).
 
-Если сервер Bedolaga обращается к support-боту напрямую по приватной сети,
-укажите в `BEDOLAGA_WEBHOOK_BIND` приватный IP сервера support-бота и разрешите
-доступ к порту `8080` только с IP сервера Bedolaga.
-
-3. Зарегистрируйте в Bedolaga два вебхука: для нового тикета и нового
-   сообщения. Команды выполняйте там, где доступен HTTP API панели.
-   `PANEL_URL` — адрес Bedolaga, доступный из вашей консоли, а
-   `BOT_WEBHOOK_URL` — адрес support-бота, доступный с сервера Bedolaga.
-
-```bash
-PANEL_URL="https://bedolaga.example.com"
-API_KEY="your_bedolaga_api_key"
-WEBHOOK_SECRET="your_random_webhook_secret"
-BOT_WEBHOOK_URL="https://support.example.com/bedolaga/webhook"
-
-curl -X POST "$PANEL_URL/webhooks" \
-  -H "X-API-Key: $API_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{"name":"support-bot: new ticket","url":"'"$BOT_WEBHOOK_URL"'","event_type":"ticket.created","secret":"'"$WEBHOOK_SECRET"'"}'
-
-curl -X POST "$PANEL_URL/webhooks" \
-  -H "X-API-Key: $API_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{"name":"support-bot: ticket message","url":"'"$BOT_WEBHOOK_URL"'","event_type":"ticket.message_added","secret":"'"$WEBHOOK_SECRET"'"}'
-```
-
-Если вы изменили `BEDOLAGA_WEBHOOK_PATH`, укажите тот же путь в
-`BOT_WEBHOOK_URL`.
-
-4. Откройте тестовый тикет и убедитесь, что ответ появился в кабинете, а копия
+3. Откройте тестовый тикет и убедитесь, что ответ появился в Mini App, а копия
    обращения — в форум-группе поддержки.
 
 ### Работа оператора с тикетом
 
-- Ответ из зеркального топика добавляется в активный тикет Bedolaga и виден в
-  кабинете, в том числе для аккаунтов без привязанного Telegram ID.
-- Вложения из тикета (скриншоты, видео, логи, документы и архивы до 50 МБ)
-  автоматически пересылаются в топик оператора напрямую через Telegram Bot API
-  без загрузки всего файла в память бота.
-- Видео в формате MP4 пересылаются со стримингом (с автоматическим откатом до
-  документа, если Telegram не может воспроизвести видеопоток).
-- Если переслать вложение в Telegram не удалось (например, файл превышает лимит
-  50 МБ или сервис временно недоступен), оператор видит предупреждение со ссылкой
-  на кабинет, а текстовый ответ бота и маршрутизация тикета сохраняются.
-- Модель обрабатывает текст и скриншоты (при использовании vision-провайдера),
-  а любые другие вложения (видео, логи, документы) бережно сохраняются и
-  передаются в топик оператору.
-- Фото оператора из топика загружается через Bedolaga и прикрепляется к ответу в
-  тикете; подпись сохраняется.
-- Если тот же пользователь после тикета пишет напрямую Telegram-боту, топик
-  автоматически переключается обратно на прямой Telegram-диалог. Следующее
-  зеркало тикета снова переключит его на этот тикет.
-- Для пересылки фото от оператора в тикет Bedolaga должен предоставлять сервисные
-  API `POST /upload` и media-поля в `POST /tickets/{id}/reply`. Если отправка не
-  принята API, бот показывает оператору ошибку и не пишет ложное «отправлено».
+- Текстовый ответ из топика «Peipivo №…» добавляется в этот тикет и виден в
+  Mini App и кабинете, в том числе для аккаунтов без Telegram.
+- Вложения из топика в тикет не отправляются: бот сообщает оператору, что
+  доставлен только текст.
 - Когда оператор отвечает пользователю, бот временно перестаёт вести этот
-  диалог.
-
-
-### Тикеты Peipivo Mini App
-
-Задайте `PEIPIVO_SUPPORT_API_URL` с путём `/internal/support` и `PEIPIVO_SUPPORT_API_KEY`, совпадающий с ключом backend. При настроенном `PEIPIVO_SUPPORT_WEBHOOK_SECRET` бот дополнительно принимает уведомления на `/peipivo/tickets/webhook`. Для публикации webhook-порта через локальный HTTPS-прокси подходит тот же Compose-оверлей, что и для Bedolaga.
-
-Для каждого тикета Peipivo бот создаёт отдельный топик в группе поддержки. Текстовый ответ оператора появляется в кабинете. Прямые диалоги Telegram и прежняя интеграция Bedolaga используют свои топики и настройки.
+  тикет.
 
 ## Выбор модели
 
@@ -657,7 +585,7 @@ curl -X POST "$PANEL_URL/webhooks" \
 |---|---|
 | `ERROR` | Только неуспешные операции: тип ошибки, код или HTTP-статус и место сбоя. |
 | `INFO` | Старт и остановка, выбранные LLM-провайдер/модель/effort, переход на fallback, факт вызова MCP или RAG и описания загруженных MCP-инструментов. |
-| `TRACE` | Всё из `INFO` и `ERROR`, а также полные текстовые обмены Telegram, LLM, MCP, Bedolaga, RAG и SQL-параметры. |
+| `TRACE` | Всё из `INFO` и `ERROR`, а также полные текстовые обмены Telegram, LLM, MCP, служебного API Peipivo, RAG и SQL-параметры. |
 
 По умолчанию используется `INFO`. Для локального тестового бота задайте
 `BOT_LOG_LEVEL=TRACE`: в журнал попадут тексты переписки и полные payloads.

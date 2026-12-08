@@ -1,4 +1,4 @@
-package bedolaga
+package peipivo
 
 import (
 	"crypto/hmac"
@@ -28,12 +28,12 @@ type Scheduler interface{ Schedule(int64) }
 
 func Webhook(answerer Scheduler, secret string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		ctx := diagnostics.WithOperation(diagnostics.WithCorrelation(r.Context(), diagnostics.NewID()), "bedolaga", "webhook")
+		ctx := diagnostics.WithOperation(diagnostics.WithCorrelation(r.Context(), diagnostics.NewID()), "peipivo", "webhook")
 		r = r.WithContext(ctx)
 		respond := func(status int, text string) {
-			diagnostics.Payload(ctx, "Bedolaga webhook outcome", map[string]any{"status": status, "outcome": text})
+			diagnostics.Payload(ctx, "Peipivo webhook outcome", map[string]any{"status": status, "outcome": text})
 			if status >= 400 {
-				diagnostics.Error(ctx, "Bedolaga webhook rejected", nil, "http_status", status)
+				diagnostics.Error(ctx, "Peipivo webhook rejected", nil, "http_status", status)
 			}
 			w.Header().Set("Content-Type", "application/json")
 			w.WriteHeader(status)
@@ -48,7 +48,7 @@ func Webhook(answerer Scheduler, secret string) http.HandlerFunc {
 			respond(400, "bad request")
 			return
 		}
-		diagnostics.Payload(ctx, "Bedolaga webhook payload", body)
+		diagnostics.Payload(ctx, "Peipivo webhook payload", body)
 		if !SignatureMatches(secret, body, r.Header.Get("X-Webhook-Signature")) {
 			respond(403, "forbidden")
 			return

@@ -124,8 +124,8 @@ func SyntheticRouter(custom map[string]any, trace *[]Call) *mcp.Router {
 	for _, owner := range owners {
 		owner.Trace = trace
 		for name, value := range custom {
-			isBed := strings.HasPrefix(name, "bedolaga_")
-			if (owner.Owner == "bedolaga") == isBed {
+			isPeipivo := strings.HasPrefix(name, "peipivo_")
+			if (owner.Owner == "peipivo") == isPeipivo {
 				owner.Results[name] = value
 			}
 		}

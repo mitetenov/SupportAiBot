@@ -74,8 +74,8 @@
       "TELEGRAM_SUPPORT_GROUP_CHAT_ID": "-100",
       "OPENAI_API_KEY": "sk-test",
       "GEMINI_API_KEY": "fixture",
-      "BEDOLAGA_MCP_ENABLED": "yes",
-      "BEDOLAGA_MCP_URL": "http://fixture"
+      "PEIPIVO_MCP_ENABLED": "yes",
+      "PEIPIVO_MCP_URL": "http://fixture"
     },
     "valid": true
   },
@@ -85,7 +85,7 @@
       "TELEGRAM_SUPPORT_GROUP_CHAT_ID": "-100",
       "OPENAI_API_KEY": "sk-test",
       "GEMINI_API_KEY": "fixture",
-      "BEDOLAGA_MCP_ENABLED": "off"
+      "PEIPIVO_MCP_ENABLED": "off"
     },
     "valid": true
   },

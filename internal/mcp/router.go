@@ -39,7 +39,7 @@ type Router struct {
 }
 
 var remReads = set("users_get_by_telegram_id", "users_get_subscription_url_by_telegram_id", "users_get_torrent_block_by_telegram_id", "users_get", "subscriptions_get_by_user_id", "users_accessible_nodes", "bandwidth_user_usage", "hwid_devices_list", "nodes_list", "nodes_get")
-var bedReads = set("bedolaga_user_get", "bedolaga_billing_get", "bedolaga_referrals_get", "bedolaga_subscription_get", "bedolaga_tickets_get", "bedolaga_payment_status_get", "bedolaga_promocode_check", "bedolaga_gifts_get")
+var peipivoReads = set("peipivo_user_get", "peipivo_billing_get", "peipivo_referrals_get", "peipivo_subscription_get", "peipivo_tickets_get", "peipivo_payment_status_get", "peipivo_gifts_get")
 
 func set(names ...string) map[string]bool {
 	m := map[string]bool{}
@@ -78,7 +78,7 @@ func (r *Router) refresh() {
 	for i, c := range r.clients {
 		for _, t := range snapshots[i] {
 			o := c.ServerName()
-			allowed := (o == "remnawave" && (remReads[t.Name] || (!r.readonly && t.Name == "hwid_device_delete"))) || (o == "bedolaga" && bedReads[t.Name])
+			allowed := (o == "remnawave" && (remReads[t.Name] || (!r.readonly && t.Name == "hwid_device_delete"))) || (o == "peipivo" && peipivoReads[t.Name])
 			if allowed && !r.collisions[t.Name] {
 				r.routes[t.Name] = route{c, t, o}
 				r.tools = append(r.tools, t)
@@ -156,7 +156,7 @@ func (r *Router) CallTool(ctx context.Context, name string, args map[string]any,
 		}
 		return jsonString(map[string]any{"error": "Tool not allowed: " + name}), nil
 	}
-	if key < 0 && rt.owner != "bedolaga" {
+	if key < 0 && rt.owner != "peipivo" {
 		diagnostics.Error(ctx, "MCP call blocked", nil, "server", rt.owner, "tool", name, "reason", "identity_unavailable")
 		return identityUnavailable(name), nil
 	}
@@ -165,7 +165,7 @@ func (r *Router) CallTool(ctx context.Context, name string, args map[string]any,
 		safe[k] = v
 	}
 	tn, tt := property(rt.tool, "telegramid")
-	if rt.owner == "bedolaga" {
+	if rt.owner == "peipivo" {
 		for k := range safe {
 			n := identityName(k)
 			if n == "telegramid" || n == "userid" {
