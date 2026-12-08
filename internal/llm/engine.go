@@ -197,7 +197,7 @@ func (e *Engine) run(ctx context.Context, p *Provider, text string, key int64, d
 			return domain.Reply{}, friendlyError("Unsupported attachment MIME type", "Этот формат вложения не поддерживается.")
 		}
 	}
-	conversation := p.Initial(text, key, faq.Text, data, mime, history)
+	conversation := p.Initial(ctx, text, key, faq.Text, data, mime, history)
 	if devices.evidence != "" {
 		conversation = p.Nudge(conversation, "", deviceSnapshotContext+devices.evidence)
 	}

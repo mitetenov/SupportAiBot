@@ -319,7 +319,7 @@ func (a *Answerer) answer(ctx context.Context, id int64) error {
 		a.mirror(ctx, t, &u, bot.Message("ticket.nothing.mirror", t.ID, t.Title), true)
 		return nil
 	}
-	reply, e := a.LLM.Chat(ctx, question, u.ID)
+	reply, e := a.LLM.Chat(domain.WithCabinetTicket(ctx), question, u.ID)
 	if e != nil {
 		if ctx.Err() == nil && a.mirror(ctx, t, &u, bot.Message("support.peipivo.pending", t.ID, t.Title, question), true) {
 			if recordErr := a.Store.RecordSuppressedMessage(ctx, t.ID, last.ID); recordErr != nil {

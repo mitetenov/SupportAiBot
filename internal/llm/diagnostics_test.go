@@ -23,7 +23,7 @@ func TestProviderDiagnosticsLevelsAndRedaction(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			conversation := p.Initial("PRIVATE_USER_QUESTION", 42, "PRIVATE_FAQ_CONTEXT", "PRIVATE_BINARY_DATA", "image/png", nil)
+			conversation := p.Initial(context.Background(), "PRIVATE_USER_QUESTION", 42, "PRIVATE_FAQ_CONTEXT", "PRIVATE_BINARY_DATA", "image/png", nil)
 			_, err = p.Call(context.Background(), conversation)
 			if err == nil {
 				t.Fatal("fixture error ignored")

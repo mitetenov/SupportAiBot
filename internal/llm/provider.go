@@ -160,8 +160,11 @@ func DynamicContext(faq string, key int64, now time.Time) string {
 	}
 	return trusted
 }
-func (p *Provider) Initial(message string, key int64, faq, data, mime string, history []domain.Message) []Object {
+func (p *Provider) Initial(ctx context.Context, message string, key int64, faq, data, mime string, history []domain.Message) []Object {
 	dynamic := DynamicContext(faq, key, time.Now())
+	if domain.IsCabinetTicket(ctx) {
+		dynamic += "\nКанал обращения: раздел «Поддержка» кабинета PeiPivo. Клиент уже в кабинете."
+	}
 	out := []Object{}
 	if p.Config.Name == "gemini" {
 		out = append(out, Object{"role": "user", "parts": []any{Object{"text": "[Система: Контекст текущего пользователя]\n" + dynamic}}}, Object{"role": "model", "parts": []any{Object{"text": "Принято. Я готов помочь пользователю."}}})

@@ -48,6 +48,16 @@ type TokenUsage struct {
 	CompletionTokens int64
 	TotalTokens      int64
 }
+type cabinetTicketKey struct{}
+
+func WithCabinetTicket(ctx context.Context) context.Context {
+	return context.WithValue(ctx, cabinetTicketKey{}, true)
+}
+
+func IsCabinetTicket(ctx context.Context) bool {
+	return ctx.Value(cabinetTicketKey{}) == true
+}
+
 type LLM interface {
 	Chat(context.Context, string, int64) (Reply, error)
 	ChatWithImage(context.Context, string, int64, string, string) (Reply, error)
