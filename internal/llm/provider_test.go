@@ -17,6 +17,29 @@ import (
 func fixtureTools() []mcp.Tool {
 	return []mcp.Tool{{Name: "example", Description: "Test", InputSchema: Object{"$schema": "https://json-schema.org/draft/2020-12/schema", "type": "object", "properties": Object{"telegram_id": Object{"type": "integer"}, "filter": Object{"const": "value"}}, "additionalProperties": false, "required": []any{"telegram_id"}}}}
 }
+func TestCabinetTicketChannelIsPerRequest(t *testing.T) {
+	const marker = "Канал обращения: раздел «Поддержка» кабинета PeiPivo"
+	for _, name := range []string{"openai", "gemini"} {
+		p := &Provider{Config: ProviderConfig{Name: name}}
+		for _, ticket := range []bool{true, false} {
+			ctx := t.Context()
+			if ticket {
+				ctx = domain.WithCabinetTicket(ctx)
+			}
+			conversation := p.Initial(ctx, "Как продлить?", 42, "", "", "", nil)
+			var dynamic string
+			if name == "gemini" {
+				dynamic = str(obj(arr(conversation[0]["parts"])[0])["text"])
+			} else {
+				dynamic = str(conversation[1]["content"])
+			}
+			if strings.Contains(dynamic, marker) != ticket {
+				t.Errorf("%s: incorrect cabinet context for ticket=%t", name, ticket)
+			}
+		}
+	}
+}
+
 func TestPythonRequestSnapshots(t *testing.T) {
 	raw, err := os.ReadFile("testdata/python_requests.json")
 	if err != nil {
@@ -77,13 +100,13 @@ func TestProviderMediaAndRawReplay(t *testing.T) {
 				t.Fatal("wrong capabilities")
 			}
 			if tc.images {
-				c := p.Initial("", 42, "FAQ", "YWJj", "image/png", nil)
+				c := p.Initial(t.Context(), "", 42, "FAQ", "YWJj", "image/png", nil)
 				if !strings.Contains(jsonText(c), "YWJj") {
 					t.Fatal("image data missing")
 				}
 			}
 			if tc.pdf {
-				c := p.Initial("PDF", 42, "FAQ", "YWJj", "application/pdf", nil)
+				c := p.Initial(t.Context(), "PDF", 42, "FAQ", "YWJj", "application/pdf", nil)
 				if !strings.Contains(jsonText(c), `"file_data":"data:application/pdf;base64,YWJj"`) {
 					t.Fatal(jsonText(c))
 				}
@@ -315,7 +338,7 @@ func TestPythonInitialConversationSnapshots(t *testing.T) {
 			if row.Kind != "text" {
 				data = "YWJj"
 			}
-			c := p.Initial("Помоги проверить", 42, "  FAQ evidence  ", data, row.Mime, []domain.Message{{Role: "user", Content: "Моя подписка"}, {Role: "assistant", Content: "Уточните приложение"}})
+			c := p.Initial(t.Context(), "Помоги проверить", 42, "  FAQ evidence  ", data, row.Mime, []domain.Message{{Role: "user", Content: "Моя подписка"}, {Role: "assistant", Content: "Уточните приложение"}})
 			current := jsonText(c)
 			current = dateContext.ReplaceAllString(current, "Текущая дата UTC: DATE")
 			var actual []Object

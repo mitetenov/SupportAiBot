@@ -443,7 +443,12 @@ func RequiredIDs(q string) []string {
 	if matches(`n[/\\]a|не пингу|нет пинга|серверы.*не отвечают`) {
 		ids = append(ids, "na_diagnosis", "na_apple", "na_windows_android")
 	}
-	if matches(`где.*кноп|найти.*кноп|какая.*кноп`) {
+	const miniApp = `(?:мини[ -]?(?:апп|приложени)|mini[ -]?app)`
+	launch := matches(`(?:открыть|открывается|запустить|войти в|зайти в|попасть в|где|найти)\s+(?:(?:ваш[еу]?|это|само|сам)\s+)?`+miniApp) ||
+		matches(`кнопк[а-яё]* [«"]?мой (?:vpn|впн)|вижу только чат|куда нажать в боте|пропало меню бота|кабинет из чата|(?:где|нет) кнопк[а-яё]* (?:в боте|в чате)`)
+	if launch {
+		ids = append(ids, "miniapp_entry")
+	} else if matches(`где.*кноп|найти.*кноп|какая.*кноп`) {
 		ids = append(ids, "app_buttons")
 	}
 	return ids

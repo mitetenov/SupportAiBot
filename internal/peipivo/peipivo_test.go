@@ -138,11 +138,13 @@ func (a *topicAPI) Call(_ context.Context, method string, payload, out any) erro
 
 type ticketModel struct {
 	domain.LLM
-	questions []string
-	onChat    func()
+	questions   []string
+	fromCabinet bool
+	onChat      func()
 }
 
-func (m *ticketModel) Chat(_ context.Context, question string, _ int64) (domain.Reply, error) {
+func (m *ticketModel) Chat(ctx context.Context, question string, _ int64) (domain.Reply, error) {
+	m.fromCabinet = domain.IsCabinetTicket(ctx)
 	m.questions = append(m.questions, question)
 	if m.onChat != nil {
 		m.onChat()
@@ -189,6 +191,9 @@ func TestSweepDoesNotReplayMessageHandedToOperator(t *testing.T) {
 	panel.mu.Unlock()
 	next := newTicketAnswerer(client, store, model, afterPause)
 	next.Handle(ctx, 7)
+	if !model.fromCabinet {
+		t.Error("the new ticket message did not identify the cabinet channel")
+	}
 	if posts := panel.replyCount(); len(model.questions) != 1 || model.questions[0] != "issue\n\nquestion\n\nnew question" || posts != 1 {
 		t.Fatalf("expected one reply to the new message, got questions %q, replies %d", model.questions, posts)
 	}

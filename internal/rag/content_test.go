@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"supportbot/internal/domain"
 	"supportbot/internal/llm"
@@ -12,6 +13,7 @@ import (
 )
 
 type article struct {
+	ID       string   `json:"id"`
 	Question string   `json:"question"`
 	Answer   string   `json:"answer"`
 	Keywords []string `json:"keywords"`
@@ -79,7 +81,7 @@ func TestFAQStructureAssetsAndRemovedInstructions(t *testing.T) {
 				t.Error("missing FAQ image", e.Image)
 			}
 		}
-		for _, wrong := range []string{"три точки", "слева от надписи vpn", "«баланс и платежи»", "«подписки»"} {
+		for _, wrong := range []string{"три точки", "слева от надписи vpn", "«баланс и платежи»", "«подписки»", "«подключиться»", "«привязанные аккаунты»", "«автоплатеж»", "«мои устройства»"} {
 			if strings.Contains(strings.ToLower(e.Answer), wrong) {
 				t.Error("obsolete FAQ instruction", e.Question, wrong)
 			}
@@ -88,24 +90,46 @@ func TestFAQStructureAssetsAndRemovedInstructions(t *testing.T) {
 			t.Error("button instruction has no image", e.Question)
 		}
 	}
-	for _, wrong := range []string{"Только главный экран", "три точки"} {
+	for _, wrong := range []string{"Только главный экран", "три точки", "«Подключиться»", "@PeipivoSalesBot → «Подписка»"} {
 		if strings.Contains(llm.SystemPrompt, wrong) {
 			t.Error("obsolete prompt instruction", wrong)
 		}
 	}
 }
+
+func TestMiniAppEntryFromTelegram(t *testing.T) {
+	entry := findArticle(t, articles(t), "вижу только чат")
+	if entry.ID != "miniapp_entry" {
+		t.Fatal("missing retrieval ID on the Telegram launch guide")
+	}
+	for _, guide := range []string{entry.Answer, llm.SystemPrompt} {
+		ordered(t, guide, "@PeipivoSalesBot", "«Мой VPN»", "/start", "«Открыть Mini App»")
+	}
+	for _, question := range []string{"Как открыть миниапп?", "Как зайти в Mini App?", "Где кнопка Мой VPN?", "Где кнопка в чате?", "Вижу только чат"} {
+		ids := rag.RequiredIDs(question)
+		if !slices.Contains(ids, "miniapp_entry") || slices.Contains(ids, "app_buttons") {
+			t.Errorf("mini app entry question %q received %v", question, ids)
+		}
+	}
+	for _, question := range []string{"Мой VPN не работает", "Где кнопка пинга в Happ?"} {
+		if slices.Contains(rag.RequiredIDs(question), "miniapp_entry") {
+			t.Errorf("VPN client question %q received the Telegram launch guide", question)
+		}
+	}
+}
+
 func TestConfirmedFAQPolicies(t *testing.T) {
 	entries := articles(t)
 	tests := []struct{ needles, required []string }{
-		{[]string{"автопродление"}, []string{"автоматического списания с банковской карты", "нет", "баланс", "«Автоплатеж» → «Включить»", "переключатель «Автопродление»", "только для действующей оплаченной подписки", "не покупает первый платный период после триала", "не возобновляет уже истёкшую подписку"}},
-		{[]string{"ссылк", "копировать"}, []string{"отправит", "вручную", "@PeipivoSalesBot", "lk.peipivo.top"}},
-		{[]string{"нет серверов"}, []string{"первая кнопка", "только устанавливает приложение", "вторую кнопку", "Добавить подписку", "@PeipivoSalesBot", "https://lk.peipivo.top"}},
+		{[]string{"автопродление"}, []string{"«Подписка»", "«Автопродление»", "Выключить автопродление с баланса", "не покупает первый платный период после триала", "«Отменить автоплатёж» → «Подтвердить отмену»"}},
+		{[]string{"ссылк", "копировать"}, []string{"отправит", "в этом чате", "«Подключение»", "«Добавление подписки»"}},
+		{[]string{"нет серверов"}, []string{"«Подключение»", "«Добавить подписку в приложение»", "подтвердите открытие"}},
 		{[]string{"tribute"}, []string{"больше не", "отпишитесь"}},
 		{[]string{"подар", "нет аккаунта"}, []string{"аккаунт", "пробную подписку необязательно"}},
 		{[]string{"telegram id"}, []string{"@myidbot", "номер"}},
 		{[]string{"не грузится"}, []string{"proxy"}},
 		{[]string{"где кнопка обновить"}, []string{"в её правой части"}},
-		{[]string{"ошибка при пополнении"}, []string{"этапе", "другой способ пополнения", "@peipivosalesbot"}},
+		{[]string{"ошибка при пополнении"}, []string{"этапе", "другой способ пополнения", "«Баланс»"}},
 		{[]string{"прокси", "не работает"}, []string{"отдельно от VPN-подписки"}},
 	}
 	for _, tc := range tests {
@@ -129,7 +153,7 @@ func TestConfirmedFAQPolicies(t *testing.T) {
 	for _, i := range []int{19, 35} {
 		containsAll(t, entries[i].Answer, "windows", "подписк", "приложени", "сервер", "активен", "последн")
 	}
-	containsAll(t, entries[10].Answer, "Linux", "на странице своей подписки")
+	containsAll(t, entries[10].Answer, "Linux", "«Подключение»", "«Устройство»")
 	containsAll(t, entries[53].Answer, "В Happ и Incy кнопки расположены одинаково")
 	if strings.Contains(findArticle(t, entries, "прокси", "не работает").Answer, "Обновите подписку") {
 		t.Error("proxy instructions require VPN")
@@ -160,10 +184,10 @@ func TestConfirmedDiagnosisOrderAndPlatforms(t *testing.T) {
 		t.Error("premature app switch")
 	}
 	apple := findArticle(t, entries, "Все серверы n/a на iPhone").Answer
-	containsAll(t, apple, "iOS", "iPadOS", "macOS", "установите Incy", "@PeipivoSalesBot", "https://lk.peipivo.top", "в обновлённом Happ", "Если уже используете Incy", "повторную установку или обновление приложения на этом этапе не предлагайте")
+	containsAll(t, apple, "iOS", "iPadOS", "macOS", "установите Incy", "«Подключение»", "в обновлённом Happ", "Если уже используете Incy", "повторную установку или обновление приложения на этом этапе не предлагайте")
 	ordered(t, apple, "обновите Happ", "https://google.com", "установите Incy")
 	windows := findArticle(t, entries, "Все серверы n/a на Windows").Answer
-	containsAll(t, windows, "Windows", "Android", "обновите Happ до последней версии", "Happ последней версии", "можно переустановить Happ", "Переустановку не предлагайте до проверки Google", "@PeipivoSalesBot", "https://lk.peipivo.top", "Этот шаг относится к Happ", "в Incy пропустите обновление приложения")
+	containsAll(t, windows, "Windows", "Android", "обновите Happ до последней версии", "Happ последней версии", "можно переустановить Happ", "Переустановку не предлагайте до проверки Google", "«Подключение»", "Этот шаг относится к Happ", "в Incy пропустите обновление приложения")
 	ordered(t, windows, "https://google.com", "можно переустановить Happ")
 	prompt := llm.SystemPrompt
 	containsAll(t, prompt, "верни саму ссылку целиком без изменений", "TUN", "Proxy", "выясни используемое приложение, если оно неизвестно", "Для Happ — обновить Happ", "Для Incy — пропустить обновление приложения", "При оставшихся n/a уточни ОС", "не советуй переустановку/смену приложения")
