@@ -14,9 +14,26 @@ import (
 	"supportbot/internal/telegram"
 )
 
-type TicketRelay interface {
-	ReplyText(context.Context, int64, int64, string) bool
+// OperatorFile is a file an operator sent in a support topic.
+type OperatorFile struct {
+	Name string
+	Data []byte
 }
+
+type TicketRelay interface {
+	ReplyMessage(ctx context.Context, ticket, user int64, text string, files []OperatorFile) bool
+}
+
+// ChannelStore remembers where a user wrote last: a Peipivo ticket or, as 0, the Telegram chat.
+// Operator replies in the user's single topic go to that channel.
+type ChannelStore interface {
+	SupportChannel(ctx context.Context, user int64) (int64, error)
+	SetSupportChannel(ctx context.Context, user, ticket int64) error
+}
+
+// MaxOperatorFileSize is the Bot API download limit and the Peipivo attachment limit.
+const MaxOperatorFileSize = 20 << 20
+
 type Router struct {
 	Sender    *telegram.Sender
 	LLM       domain.LLM
@@ -30,6 +47,7 @@ type Router struct {
 	Group     int64
 	Admins    map[int64]bool
 	Tickets   TicketRelay
+	Channels  ChannelStore
 }
 
 func (r *Router) Handle(ctx context.Context, u telegram.Update) {
@@ -59,6 +77,9 @@ func (r *Router) Handle(ctx context.Context, u telegram.Update) {
 	if strings.HasPrefix(text, "/") {
 		r.command(ctx, m, text)
 		return
+	}
+	if r.Channels != nil {
+		observeError(ctx, "Support channel recording failed", r.Channels.SetSupportChannel(ctx, m.From.ID, 0))
 	}
 	if text != "" {
 		r.Buffer.Submit(m.From.ID, BufferedMessage{Message: m, Text: text, UserText: text})
@@ -202,14 +223,17 @@ func (r *Router) operator(ctx context.Context, m telegram.Message) {
 		r.ask(ctx, topic.TopicID, topic.UserID, query)
 		return
 	}
-	if ticket := PeipivoTopicTicketID(topic.UserID); ticket != 0 {
-		key := "support.peipivo.delivery.failed"
-		if text == "" {
-			key = "support.peipivo.text.only"
-		} else if r.Tickets != nil && r.Tickets.ReplyText(ctx, ticket, topic.UserID, text) {
-			key = "support.ticket.sent"
+	ticket := PeipivoTopicTicketID(topic.UserID)
+	if ticket == 0 && r.Channels != nil {
+		var e error
+		if ticket, e = r.Channels.SupportChannel(ctx, topic.UserID); e != nil {
+			diagnostics.Error(ctx, "Support channel lookup failed", e)
+			r.Sender.Send(ctx, r.Group, m.ThreadID, m.ID, Message("support.peipivo.delivery.failed", "?"))
+			return
 		}
-		r.Sender.Send(ctx, r.Group, m.ThreadID, m.ID, Message(key, ticket))
+	}
+	if ticket != 0 {
+		r.replyToTicket(ctx, m, ticket, topic.UserID)
 		return
 	}
 	if topic.UserID < 0 {
@@ -234,6 +258,59 @@ func (r *Router) operator(ctx context.Context, m telegram.Message) {
 	r.Sender.Send(ctx, r.Group, m.ThreadID, m.ID, Message("support.sent"))
 	r.State.RecordOperator(topic.UserID)
 }
+
+// replyToTicket posts an operator's topic message, including one photo, video or file, to a Peipivo ticket.
+func (r *Router) replyToTicket(ctx context.Context, m telegram.Message, ticket, user int64) {
+	text := strings.TrimSpace(m.Text)
+	if text == "" {
+		text = strings.TrimSpace(m.Caption)
+	}
+	files, key := r.operatorFiles(ctx, m)
+	if key == "" && text == "" && len(files) == 0 {
+		key = "support.peipivo.text.only"
+	}
+	if key == "" {
+		key = "support.peipivo.delivery.failed"
+		if r.Tickets != nil && r.Tickets.ReplyMessage(ctx, ticket, user, text, files) {
+			key = "support.ticket.sent"
+		}
+	}
+	r.Sender.Send(ctx, r.Group, m.ThreadID, m.ID, Message(key, ticket))
+}
+
+func (r *Router) operatorFiles(ctx context.Context, m telegram.Message) ([]OperatorFile, string) {
+	var file telegram.File
+	name := ""
+	switch {
+	case len(m.Photo) > 0:
+		file, name = m.Photo[len(m.Photo)-1], "photo.jpg"
+	case m.Video != nil:
+		file, name = *m.Video, "video.mp4"
+	case m.Document != nil:
+		file, name = *m.Document, "file"
+	default:
+		return nil, ""
+	}
+	if file.Name != "" {
+		name = file.Name
+	}
+	if file.Size > MaxOperatorFileSize {
+		return nil, "support.peipivo.file.too_large"
+	}
+	var f telegram.File
+	if file.ID == "" || r.Sender.API.Call(ctx, "getFile", map[string]any{"file_id": file.ID}, &f) != nil || f.Path == "" {
+		return nil, "support.peipivo.file.failed"
+	}
+	data, e := r.Sender.API.Download(ctx, f.Path, MaxOperatorFileSize)
+	if errors.Is(e, telegram.ErrTooLarge) {
+		return nil, "support.peipivo.file.too_large"
+	}
+	if e != nil || len(data) == 0 {
+		return nil, "support.peipivo.file.failed"
+	}
+	return []OperatorFile{{Name: name, Data: data}}, ""
+}
+
 func (r *Router) ask(ctx context.Context, topic, user int64, query string) {
 	ctx = operationContext(ctx, "operator_ask")
 	diagnostics.Payload(ctx, "Operator ask metadata", map[string]any{"user_id": user, "topic_id": topic, "query": query})

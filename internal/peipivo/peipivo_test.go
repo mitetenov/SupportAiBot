@@ -80,6 +80,19 @@ type ticketProgressStore struct {
 	domain.Store
 	progress domain.TicketProgress
 	topic    int64
+	topicFor []int64
+	channels map[int64]int64
+}
+
+func (s *ticketProgressStore) SupportChannel(_ context.Context, user int64) (int64, error) {
+	return s.channels[user], nil
+}
+func (s *ticketProgressStore) SetSupportChannel(_ context.Context, user, ticket int64) error {
+	if s.channels == nil {
+		s.channels = map[int64]int64{}
+	}
+	s.channels[user] = ticket
+	return nil
 }
 
 func (s *ticketProgressStore) TicketProgress(context.Context, int64) (domain.TicketProgress, error) {
@@ -104,7 +117,8 @@ func (s *ticketProgressStore) RecordTicketReply(_ context.Context, _ int64, repl
 	return nil
 }
 
-func (s *ticketProgressStore) TopicByUser(context.Context, int64) (*domain.Topic, error) {
+func (s *ticketProgressStore) TopicByUser(_ context.Context, user int64) (*domain.Topic, error) {
+	s.topicFor = append(s.topicFor, user)
 	if s.topic == 0 {
 		return nil, nil
 	}
@@ -118,8 +132,17 @@ func (s *ticketProgressStore) SaveTopic(_ context.Context, t domain.Topic) error
 // topicAPI accepts every Telegram call and creates forum topic 99.
 type topicAPI struct {
 	telegram.API
-	mu    sync.Mutex
-	texts []string
+	mu      sync.Mutex
+	texts   []string
+	uploads []string
+}
+
+func (a *topicAPI) Upload(_ context.Context, method string, fields map[string]string, _, filename string, content io.Reader, out any) error {
+	data, _ := io.ReadAll(content)
+	a.mu.Lock()
+	a.uploads = append(a.uploads, method+":"+fields["message_thread_id"]+":"+filename+":"+string(data))
+	a.mu.Unlock()
+	return json.Unmarshal([]byte(`{"message_id":5}`), out)
 }
 
 func (a *topicAPI) Call(_ context.Context, method string, payload, out any) error {
@@ -169,7 +192,8 @@ func TestSweepDoesNotReplayMessageHandedToOperator(t *testing.T) {
 	api := &topicAPI{}
 	answerer := newTicketAnswerer(client, store, model, now)
 	answerer.Forwarder = &bot.Forwarder{Sender: telegram.NewSender(api), Store: store, Group: -100}
-	answerer.State.RecordOperator(bot.PeipivoTopicUserID(7))
+	// The ticket shares the operator state of the user's Telegram conversation.
+	answerer.State.RecordOperator(5_000_000_042)
 	answerer.Handle(ctx, 7)
 	if got := store.progress.LastSuppressedMessageID; got != 10 {
 		t.Fatalf("suppressed message ID = %d, want 10", got)
@@ -430,5 +454,73 @@ func TestPeipivoAutoReplyTargetsLatestMessage(t *testing.T) {
 	}
 	if store.progress.LastAnsweredMessageID != 0 || answerer.backingOff(7) {
 		t.Fatal("superseded auto reply was recorded as sent or failed")
+	}
+}
+
+func TestChatTicketSharesUserTopicAndHandsFilesToOperator(t *testing.T) {
+	ctx := context.Background()
+	panel, client := newPanel(t)
+	panel.mu.Lock()
+	panel.ticket.Title = ChatTitle
+	panel.ticket.Messages = []TicketMessage{{ID: 10, Attachments: []Attachment{{Index: 0, Type: "photo", Name: "screen.jpg", Size: 3, MIME: "image/jpeg"}}}}
+	panel.mu.Unlock()
+	store := &ticketProgressStore{topic: 99}
+	model := &ticketModel{}
+	api := &topicAPI{}
+	answerer := newTicketAnswerer(client, store, model, time.Now())
+	answerer.Channels = store
+	answerer.Forwarder = &bot.Forwarder{Sender: telegram.NewSender(api), Store: store, Group: -100}
+	answerer.Handle(ctx, 7)
+	if len(model.questions) != 0 || panel.replyCount() != 0 {
+		t.Fatalf("the bot answered a message without words: %q", model.questions)
+	}
+	if store.progress.LastSuppressedMessageID != 10 || store.channels[5_000_000_042] != 7 {
+		t.Fatalf("handoff state: %+v channels %v", store.progress, store.channels)
+	}
+	if len(store.topicFor) == 0 || store.topicFor[0] != 5_000_000_042 {
+		t.Fatalf("ticket did not use the user's topic: %v", store.topicFor)
+	}
+	if len(api.texts) != 1 || !strings.Contains(api.texts[0], "вложения") || len(api.uploads) != 1 ||
+		!strings.HasPrefix(api.uploads[0], "sendPhoto:99:screen.jpg:") {
+		t.Fatalf("files were not forwarded to the topic: %q %q", api.texts, api.uploads)
+	}
+
+	// The chat title is not part of the question.
+	panel.mu.Lock()
+	panel.ticket.Messages = append(panel.ticket.Messages, TicketMessage{ID: 11, Text: "VPN не подключается"})
+	panel.mu.Unlock()
+	answerer.Handle(ctx, 7)
+	if len(model.questions) != 1 || model.questions[0] != "VPN не подключается" {
+		t.Fatalf("unexpected question: %q", model.questions)
+	}
+}
+
+func TestRelayUploadsOperatorFilesBeforeReply(t *testing.T) {
+	var uploaded, replied string
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/attachments":
+			file, header, err := r.FormFile("file")
+			if err != nil || r.Header.Get("X-API-Key") != "test-only-key" {
+				w.WriteHeader(http.StatusBadRequest)
+				return
+			}
+			data, _ := io.ReadAll(file)
+			uploaded = header.Filename + ":" + string(data)
+			_ = json.NewEncoder(w).Encode(map[string]any{"id": "upload-1"})
+		case "/tickets/7/reply":
+			body, _ := io.ReadAll(r.Body)
+			replied = string(body)
+			_ = json.NewEncoder(w).Encode(map[string]any{"message": map[string]any{"id": 31}})
+		}
+	}))
+	defer server.Close()
+	store := &ticketProgressStore{}
+	relay := &Relay{Client: NewClient(server.URL, "test-only-key", server.Client()), Store: store, State: bot.NewConversationState(time.Minute, time.Hour)}
+	if !relay.ReplyMessage(context.Background(), 7, 42, "", []bot.OperatorFile{{Name: "guide.pdf", Data: []byte("%PDF")}}) {
+		t.Fatal("reply failed")
+	}
+	if uploaded != "guide.pdf:%PDF" || !strings.Contains(replied, `"attachment_ids":["upload-1"]`) || store.progress.LastHumanReplyMessageID != 31 {
+		t.Fatalf("unexpected relay calls: %q %q %+v", uploaded, replied, store.progress)
 	}
 }

@@ -45,6 +45,7 @@ type Message struct {
 	Caption  string   `json:"caption"`
 	Photo    []File   `json:"photo"`
 	Document *File    `json:"document"`
+	Video    *File    `json:"video"`
 	ReplyTo  *Message `json:"reply_to_message"`
 }
 type Reaction struct {
