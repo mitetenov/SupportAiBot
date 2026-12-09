@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"mime/multipart"
 	"net/http"
 	"slices"
 	"strconv"
@@ -19,11 +20,26 @@ import (
 
 const MaxReplyLength = 4000
 
+// ChatTitle names the ticket that a Mini App chat message opens. It carries no question.
+const ChatTitle = "Чат поддержки"
+
+// MaxAttachmentSize matches the Peipivo backend limit for staged files.
+const MaxAttachmentSize = 20 << 20
+
+type Attachment struct {
+	Index int    `json:"index"`
+	Type  string `json:"type"`
+	Name  string `json:"name"`
+	Size  int64  `json:"size"`
+	MIME  string `json:"mime"`
+}
+
 type TicketMessage struct {
-	ID        int64  `json:"id"`
-	Text      string `json:"message_text"`
-	Admin     bool   `json:"is_from_admin"`
-	CreatedAt string `json:"created_at"`
+	ID          int64        `json:"id"`
+	Text        string       `json:"message_text"`
+	Admin       bool         `json:"is_from_admin"`
+	CreatedAt   string       `json:"created_at"`
+	Attachments []Attachment `json:"attachments"`
 }
 
 func (m TicketMessage) createdAt() time.Time {
@@ -82,6 +98,9 @@ func (t Ticket) Question(m *TicketMessage) string {
 		text = strings.Join(parts, "\n\n")
 	}
 	title := strings.TrimSpace(t.Title)
+	if title == ChatTitle {
+		title = ""
+	}
 	if text == "" {
 		return title
 	}
@@ -237,7 +256,70 @@ func (c *Client) postReply(ctx context.Context, id int64, payload any, guarded b
 	return posted
 }
 func (c *Client) Reply(ctx context.Context, id int64, text string) *PostedReply {
-	return c.postReply(ctx, id, map[string]any{"message_text": truncate(text, MaxReplyLength)}, false)
+	return c.ReplyWith(ctx, id, text, nil)
+}
+
+// ReplyWith posts an operator reply with staged attachments.
+func (c *Client) ReplyWith(ctx context.Context, id int64, text string, attachments []string) *PostedReply {
+	payload := map[string]any{"message_text": truncate(text, MaxReplyLength)}
+	if len(attachments) > 0 {
+		payload["attachment_ids"] = attachments
+	}
+	return c.postReply(ctx, id, payload, false)
+}
+
+// AttachmentMedia describes a ticket attachment for an upload to Telegram.
+func (c *Client) AttachmentMedia(ticket, message int64, a Attachment) telegram.Media {
+	size := a.Size
+	name := a.Name
+	if name == "" {
+		name = "file"
+	}
+	return telegram.Media{
+		Type: a.Type, URL: fmt.Sprintf("%s/tickets/%d/messages/%d/attachments/%d", c.BaseURL, ticket, message, a.Index),
+		Filename: name, MIME: a.MIME, Size: &size, Headers: map[string]string{"X-API-Key": c.Key},
+	}
+}
+
+// Upload stages an operator file in Peipivo and returns its attachment ID.
+func (c *Client) Upload(ctx context.Context, name string, data []byte) (string, error) {
+	ctx = diagnostics.WithRequest(diagnostics.WithOperation(ctx, "peipivo", "upload"), diagnostics.NewID())
+	var body bytes.Buffer
+	form := multipart.NewWriter(&body)
+	part, e := form.CreateFormFile("file", name)
+	if e == nil {
+		_, e = part.Write(data)
+	}
+	if e == nil {
+		e = form.Close()
+	}
+	if e != nil {
+		return "", e
+	}
+	req, e := http.NewRequestWithContext(ctx, http.MethodPost, c.BaseURL+"/attachments", &body)
+	if e != nil {
+		return "", errors.New("invalid support API endpoint")
+	}
+	req.Header.Set("X-API-Key", c.Key)
+	req.Header.Set("Content-Type", form.FormDataContentType())
+	resp, e := c.HTTP.Do(req)
+	if e != nil {
+		return "", errors.New("support API transport request failed")
+	}
+	defer resp.Body.Close()
+	b, _ := io.ReadAll(io.LimitReader(resp.Body, 64<<10))
+	if resp.StatusCode != http.StatusOK && resp.StatusCode != http.StatusCreated {
+		e = fmt.Errorf("support attachment upload returned %d", resp.StatusCode)
+		diagnostics.Error(ctx, "Peipivo attachment upload failed", e, "http_status", resp.StatusCode)
+		return "", e
+	}
+	var upload struct {
+		ID string `json:"id"`
+	}
+	if json.Unmarshal(b, &upload) != nil || upload.ID == "" {
+		return "", errors.New("support attachment upload response malformed")
+	}
+	return upload.ID, nil
 }
 func (c *Client) ReplyTo(ctx context.Context, id, expectedMessageID int64, text string) *PostedReply {
 	return c.postReply(ctx, id, map[string]any{

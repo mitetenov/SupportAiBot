@@ -162,7 +162,9 @@ func run(ctx context.Context, s config.Settings, options runOptions) error {
 		panelHTTP.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
 		tickets := peipivo.NewClient(s.PeipivoSupportAPIURL, s.PeipivoSupportAPIKey, &panelHTTP)
 		answerer = peipivo.NewAnswerer(work, tickets, model, store, rate, notifier, forward, gaps, state, s.PeipivoSupportMaxConcurrentTickets)
+		answerer.Channels = store
 		router.Tickets = &peipivo.Relay{Client: tickets, Store: store, State: state}
+		router.Channels = store
 		if s.PeipivoSupportWebhookSecret != "" {
 			mux.HandleFunc(config.PeipivoWebhookPath, peipivo.Webhook(answerer, s.PeipivoSupportWebhookSecret))
 		}

@@ -43,7 +43,8 @@ CREATE INDEX IF NOT EXISTS ix_llm_token_usage_telegram_id ON llm_token_usage(tel
 CREATE TABLE IF NOT EXISTS knowledge_gaps(id BIGSERIAL PRIMARY KEY,user_query VARCHAR(2000) NOT NULL,embedding vector,best_faq_question VARCHAR(2000),max_similarity DOUBLE PRECISION,faq_count INTEGER DEFAULT 0,trigger_reason VARCHAR(20),bot_response VARCHAR(500),gap_count INTEGER NOT NULL DEFAULT 1,first_seen TIMESTAMPTZ NOT NULL DEFAULT now(),last_seen TIMESTAMPTZ NOT NULL DEFAULT now(),telegram_id BIGINT);
 CREATE TABLE IF NOT EXISTS faq(id VARCHAR(36) PRIMARY KEY,question VARCHAR(2000) NOT NULL,answer TEXT NOT NULL,embedding vector,keywords VARCHAR(2000),image VARCHAR(255));
 CREATE TABLE IF NOT EXISTS faq_metadata(key VARCHAR(50) PRIMARY KEY,val VARCHAR(256) NOT NULL);
-CREATE TABLE IF NOT EXISTS ticket_state(ticket_id BIGINT PRIMARY KEY,last_answered_message_id BIGINT NOT NULL,last_bot_reply_message_id BIGINT NOT NULL DEFAULT 0,last_human_reply_message_id BIGINT NOT NULL DEFAULT 0,last_suppressed_message_id BIGINT NOT NULL DEFAULT 0,last_human_reply_at TIMESTAMPTZ,updated_at TIMESTAMPTZ NOT NULL DEFAULT now());`
+CREATE TABLE IF NOT EXISTS ticket_state(ticket_id BIGINT PRIMARY KEY,last_answered_message_id BIGINT NOT NULL,last_bot_reply_message_id BIGINT NOT NULL DEFAULT 0,last_human_reply_message_id BIGINT NOT NULL DEFAULT 0,last_suppressed_message_id BIGINT NOT NULL DEFAULT 0,last_human_reply_at TIMESTAMPTZ,updated_at TIMESTAMPTZ NOT NULL DEFAULT now());
+CREATE TABLE IF NOT EXISTS support_channels(user_id BIGINT PRIMARY KEY,ticket_id BIGINT NOT NULL,updated_at TIMESTAMPTZ NOT NULL DEFAULT now());`
 
 // legacyTicketState moves Peipivo ticket progress out of the former Bedolaga
 // table once. Peipivo rows were keyed by negated ticket IDs to keep them apart
@@ -204,6 +205,21 @@ func (s *Store) RecordSuppressedMessage(ctx context.Context, id, msg int64) erro
 }
 func (s *Store) RecordTicketReply(ctx context.Context, id int64, bot, answered *int64) error {
 	return s.ticketUpsert(ctx, id, "last_bot_reply_message_id=COALESCE($2,last_bot_reply_message_id),last_answered_message_id=COALESCE($3,last_answered_message_id)", bot, answered)
+}
+
+// SupportChannel returns the Peipivo ticket where the user wrote last, or 0 for the Telegram chat.
+func (s *Store) SupportChannel(ctx context.Context, user int64) (int64, error) {
+	var ticket int64
+	e := s.Pool.QueryRow(ctx, "SELECT ticket_id FROM support_channels WHERE user_id=$1", user).Scan(&ticket)
+	if errors.Is(e, pgx.ErrNoRows) {
+		return 0, nil
+	}
+	return ticket, e
+}
+func (s *Store) SetSupportChannel(ctx context.Context, user, ticket int64) error {
+	_, e := s.Pool.Exec(ctx, `INSERT INTO support_channels(user_id,ticket_id,updated_at) VALUES($1,$2,now())
+		ON CONFLICT(user_id) DO UPDATE SET ticket_id=excluded.ticket_id,updated_at=now()`, user, ticket)
+	return e
 }
 func (s *Store) SaveUsage(ctx context.Context, id int64, u domain.TokenUsage) error {
 	_, e := s.Pool.Exec(ctx, `INSERT INTO llm_token_usage(telegram_id,prompt_tokens,completion_tokens,total_tokens,created_at) VALUES($1,$2,$3,$4,now())`, id, u.PromptTokens, u.CompletionTokens, u.TotalTokens)

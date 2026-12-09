@@ -18,7 +18,15 @@ type TicketAPI interface {
 	ReplyTo(context.Context, int64, int64, string) *PostedReply
 	Priority(context.Context, int64, string) bool
 	Resolve(context.Context, int64) Lookup
+	AttachmentMedia(ticket, message int64, attachment Attachment) telegram.Media
 }
+
+// RelayAPI uploads operator files and posts operator replies.
+type RelayAPI interface {
+	Upload(ctx context.Context, name string, data []byte) (string, error)
+	ReplyWith(ctx context.Context, ticket int64, text string, attachments []string) *PostedReply
+}
+
 type ticketBackoff struct {
 	Failures int
 	At       time.Time
@@ -32,6 +40,7 @@ type Answerer struct {
 	Forwarder     *bot.Forwarder
 	Gaps          domain.Gaps
 	State         *bot.ConversationState
+	Channels      bot.ChannelStore
 	Now           func() time.Time
 	locks         bot.KeyedLock
 	slots         chan struct{}
@@ -170,8 +179,25 @@ func Unanswered(t Ticket, p domain.TicketProgress) *TicketMessage {
 	return m
 }
 
-// operatorID is the conversation key of the ticket's own support topic.
-func (t Ticket) operatorID() int64 { return bot.PeipivoTopicUserID(t.ID) }
+// newFiles lists attachments of user messages that the bot has not handled yet.
+func newFiles(t Ticket, p domain.TicketProgress, last *TicketMessage) []ticketFile {
+	handled := max(p.LastAnsweredMessageID, p.LastSuppressedMessageID)
+	var files []ticketFile
+	for _, m := range t.Messages {
+		if m.Admin || m.ID <= handled || m.ID > last.ID {
+			continue
+		}
+		for _, a := range m.Attachments {
+			files = append(files, ticketFile{message: m.ID, attachment: a})
+		}
+	}
+	return files
+}
+
+type ticketFile struct {
+	message    int64
+	attachment Attachment
+}
 
 func (a *Answerer) postAnswer(ctx context.Context, t Ticket, message int64, text string) *PostedReply {
 	return a.Client.ReplyTo(ctx, t.ID, message, text)
@@ -211,11 +237,15 @@ func (a *Answerer) operatorActive(ctx context.Context, t Ticket, p domain.Ticket
 	return p.LastHumanReplyAt != nil && !arrived.IsZero() && !arrived.Before(*p.LastHumanReplyAt) && p.HumanRecentlyActive(arrived, a.State.Suppression), nil
 }
 func (a *Answerer) handOffToOperator(ctx context.Context, t Ticket, p domain.TicketProgress, last *TicketMessage, u *telegram.User) (bool, error) {
-	active, e := a.operatorActive(ctx, t, p, last, t.operatorID())
+	active, e := a.operatorActive(ctx, t, p, last, u.ID)
 	if e != nil || !active {
 		return false, e
 	}
-	if !a.mirror(ctx, t, u, bot.Message("ticket.suppressed", t.ID, t.Title, t.Question(last)), true) {
+	text := bot.Message("ticket.suppressed", t.ID, t.Title, t.Question(last))
+	if strings.TrimSpace(t.Question(last)) == "" {
+		text = bot.Message("ticket.files", t.ID, t.Title, "")
+	}
+	if !a.mirror(ctx, t, u, text, true, newFiles(t, p, last)) {
 		return true, nil
 	}
 	if e = a.Store.RecordSuppressedMessage(ctx, t.ID, last.ID); e != nil {
@@ -224,13 +254,23 @@ func (a *Answerer) handOffToOperator(ctx context.Context, t Ticket, p domain.Tic
 	a.clear(t.ID)
 	return true, nil
 }
-func (a *Answerer) mirror(ctx context.Context, t Ticket, u *telegram.User, text string, escalate bool) bool {
+
+// mirror posts to the user's single support topic, which also holds their Telegram chat.
+// The user key is the Telegram ID or, for an email-only account, the negated account ID.
+func (a *Answerer) mirror(ctx context.Context, t Ticket, u *telegram.User, text string, escalate bool, files []ticketFile) bool {
 	if a.Forwarder == nil {
 		return false
 	}
-	name := *u
-	name.ID = t.operatorID()
-	return a.Forwarder.Forward(ctx, u.ID, nil, &name, text, escalate, 0) != 0
+	topic := a.Forwarder.Forward(ctx, u.ID, nil, u, text, escalate, 0)
+	if topic == 0 {
+		return false
+	}
+	for _, f := range files {
+		if a.Forwarder.Sender.TicketMedia(ctx, a.Forwarder.Group, topic, a.Client.AttachmentMedia(t.ID, f.message, f.attachment), "") == 0 {
+			a.Forwarder.Sender.Send(ctx, a.Forwarder.Group, topic, 0, bot.Message("ticket.file.failed", f.attachment.Name))
+		}
+	}
+	return true
 }
 func (a *Answerer) reconcile(ctx context.Context, id, answered int64) {
 	t := a.Client.GetTicket(ctx, id)
@@ -289,14 +329,28 @@ func (a *Answerer) answer(ctx context.Context, id int64) error {
 	if lookup.TelegramID != nil && *lookup.TelegramID != 0 {
 		u.ID = *lookup.TelegramID
 	}
+	if a.Channels != nil {
+		if e := a.Channels.SetSupportChannel(ctx, u.ID, t.ID); e != nil {
+			return e
+		}
+	}
 	handedOff, e := a.handOffToOperator(ctx, t, p, last, &u)
 	if e != nil || handedOff {
 		return e
 	}
+	files := newFiles(t, p, last)
+	question := t.Question(last)
+	// Attachments without words go straight to the operator.
+	if strings.TrimSpace(question) == "" && len(files) > 0 {
+		if !a.mirror(ctx, t, &u, bot.Message("ticket.files", t.ID, t.Title, ""), true, files) {
+			return nil
+		}
+		_ = a.Client.Priority(ctx, t.ID, "high")
+		return a.Store.RecordSuppressedMessage(ctx, t.ID, last.ID)
+	}
 	if a.backingOff(id) || !a.Rate.Acquire(u.ID) {
 		return nil
 	}
-	question := t.Question(last)
 	if strings.TrimSpace(question) == "" {
 		current, e := a.replyStillCurrent(ctx, t.ID, last.ID, &u)
 		if e != nil || !current {
@@ -316,12 +370,12 @@ func (a *Answerer) answer(ctx context.Context, id int64) error {
 		}
 		a.clear(t.ID)
 		a.reconcile(ctx, t.ID, last.ID)
-		a.mirror(ctx, t, &u, bot.Message("ticket.nothing.mirror", t.ID, t.Title), true)
+		a.mirror(ctx, t, &u, bot.Message("ticket.nothing.mirror", t.ID, t.Title), true, files)
 		return nil
 	}
 	reply, e := a.LLM.Chat(domain.WithCabinetTicket(ctx), question, u.ID)
 	if e != nil {
-		if ctx.Err() == nil && a.mirror(ctx, t, &u, bot.Message("support.peipivo.pending", t.ID, t.Title, question), true) {
+		if ctx.Err() == nil && a.mirror(ctx, t, &u, bot.Message("support.peipivo.pending", t.ID, t.Title, question), true, files) {
 			if recordErr := a.Store.RecordSuppressedMessage(ctx, t.ID, last.ID); recordErr != nil {
 				return recordErr
 			}
@@ -360,7 +414,7 @@ func (a *Answerer) answer(ctx context.Context, id int64) error {
 	if escalate {
 		_ = a.Client.Priority(ctx, t.ID, "high")
 	}
-	a.mirror(ctx, t, &u, bot.Message("ticket.mirror", t.ID, t.Title, question, answer), escalate)
+	a.mirror(ctx, t, &u, bot.Message("ticket.mirror", t.ID, t.Title, question, answer), escalate, files)
 	if a.Gaps != nil && strings.TrimSpace(question) != "" {
 		return a.Gaps.Evaluate(ctx, question, u.ID, reply.Text, reply.FAQContext)
 	}
@@ -378,14 +432,22 @@ func (a *Answerer) Sweep(ctx context.Context, limit int) {
 }
 
 type Relay struct {
-	Client TicketAPI
+	Client RelayAPI
 	Store  domain.Store
 	State  *bot.ConversationState
 }
 
-// ReplyText posts an operator's topic message to the ticket.
-func (r *Relay) ReplyText(ctx context.Context, ticket, user int64, text string) bool {
-	posted := r.Client.Reply(ctx, ticket, text)
+// ReplyMessage posts an operator's topic message with its files to the ticket.
+func (r *Relay) ReplyMessage(ctx context.Context, ticket, user int64, text string, files []bot.OperatorFile) bool {
+	var ids []string
+	for _, f := range files {
+		id, e := r.Client.Upload(ctx, f.Name, f.Data)
+		if e != nil {
+			return false
+		}
+		ids = append(ids, id)
+	}
+	posted := r.Client.ReplyWith(ctx, ticket, text, ids)
 	if posted == nil {
 		return false
 	}

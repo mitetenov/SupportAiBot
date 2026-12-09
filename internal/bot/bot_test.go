@@ -392,17 +392,96 @@ func TestStartDiscardsPendingUserBurst(t *testing.T) {
 type recordedTicketReplies struct {
 	TicketRelay
 	replies map[int64]string
+	files   map[int64][]OperatorFile
 }
 
-func (r recordedTicketReplies) ReplyText(_ context.Context, ticket, _ int64, text string) bool {
+func (r recordedTicketReplies) ReplyMessage(_ context.Context, ticket, _ int64, text string, files []OperatorFile) bool {
 	r.replies[ticket] = text
+	if r.files != nil {
+		r.files[ticket] = files
+	}
 	return true
+}
+
+type channelMemory struct {
+	mu       sync.Mutex
+	channels map[int64]int64
+}
+
+func (c *channelMemory) SupportChannel(_ context.Context, user int64) (int64, error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.channels[user], nil
+}
+func (c *channelMemory) SetSupportChannel(_ context.Context, user, ticket int64) error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.channels[user] = ticket
+	return nil
+}
+
+func TestOperatorReplyFollowsTheChannelWhereTheUserWroteLast(t *testing.T) {
+	router, api, store, _ := fixture(t)
+	tickets := recordedTicketReplies{replies: map[int64]string{}, files: map[int64][]OperatorFile{}}
+	channels := &channelMemory{channels: map[int64]int64{42: 9}}
+	router.Tickets, router.Channels = tickets, channels
+	store.topics[-55] = domain.Topic{UserID: -55, TopicID: 95}
+	channels.channels[-55] = 12
+	api.file, api.download = telegram.File{Path: "photos/1.jpg"}, []byte("jpeg")
+	ctx := context.Background()
+	operator := &telegram.User{ID: 777}
+
+	// The latest user message came from the Mini App: the reply goes to that ticket with the photo.
+	router.Handle(ctx, telegram.Update{Message: &telegram.Message{ID: 20, ThreadID: 71, Chat: telegram.Chat{ID: -100}, From: operator,
+		Caption: "see screenshot", Photo: []telegram.File{{ID: "small"}, {ID: "large", Size: 4}}}})
+	if tickets.replies[9] != "see screenshot" || len(tickets.files[9]) != 1 || tickets.files[9][0].Name != "photo.jpg" || string(tickets.files[9][0].Data) != "jpeg" {
+		t.Fatalf("operator photo was not sent to the ticket: %v %v", tickets.replies, tickets.files)
+	}
+	// An email-only account has no Telegram chat; its topic replies always reach its chat ticket.
+	router.Handle(ctx, telegram.Update{Message: &telegram.Message{ID: 21, ThreadID: 95, Chat: telegram.Chat{ID: -100}, From: operator, Text: "hello"}})
+	if tickets.replies[12] != "hello" {
+		t.Fatalf("email-only topic reply was not sent to its ticket: %v", tickets.replies)
+	}
+	// After the user writes to the bot directly, the operator answers in Telegram.
+	router.Handle(ctx, telegram.Update{Message: &telegram.Message{ID: 5, Chat: telegram.Chat{ID: 42, Type: "private"}, From: &telegram.User{ID: 42}, Text: "/start"}})
+	if channels.channels[42] != 9 {
+		t.Fatal("a command switched the reply channel")
+	}
+	router.Handle(ctx, telegram.Update{Message: &telegram.Message{ID: 6, Chat: telegram.Chat{ID: 42, Type: "private"}, From: &telegram.User{ID: 42}, Text: "still broken"}})
+	if channels.channels[42] != 0 {
+		t.Fatal("a direct message did not switch the reply channel")
+	}
+	router.Handle(ctx, telegram.Update{Message: &telegram.Message{ID: 22, ThreadID: 71, Chat: telegram.Chat{ID: -100}, From: operator, Text: "in Telegram"}})
+	var direct bool
+	for _, c := range api.snapshot() {
+		if c.Method == "sendMessage" && c.Payload["chat_id"] == float64(42) && strings.Contains(c.Payload["text"].(string), "in Telegram") {
+			direct = true
+		}
+	}
+	if !direct || tickets.replies[9] != "see screenshot" {
+		t.Fatalf("reply did not follow the Telegram chat: %v", tickets.replies)
+	}
+
+	// Files above the Bot API download limit are reported instead of being sent without them.
+	channels.channels[42] = 9
+	router.Handle(ctx, telegram.Update{Message: &telegram.Message{ID: 23, ThreadID: 71, Chat: telegram.Chat{ID: -100}, From: operator,
+		Document: &telegram.File{ID: "big", Name: "dump.zip", Size: MaxOperatorFileSize + 1}}})
+	var warned bool
+	for _, c := range api.snapshot() {
+		if c.Method == "sendMessage" && c.Payload["text"] == Message("support.peipivo.file.too_large") {
+			warned = true
+		}
+	}
+	if !warned || tickets.replies[9] != "see screenshot" {
+		t.Fatal("an oversized operator file was not reported")
+	}
 }
 
 func TestPeipivoOperatorRepliesStayInTheirTicketTopics(t *testing.T) {
 	router, api, store, _ := fixture(t)
 	tickets := recordedTicketReplies{replies: map[int64]string{}}
 	router.Tickets = tickets
+	router.Channels = &channelMemory{channels: map[int64]int64{}}
 	first, second := int64(7), int64(8)
 	store.topics[PeipivoTopicUserID(first)] = domain.Topic{UserID: PeipivoTopicUserID(first), TopicID: 77}
 	store.topics[PeipivoTopicUserID(second)] = domain.Topic{UserID: PeipivoTopicUserID(second), TopicID: 88}
