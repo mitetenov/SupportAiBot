@@ -210,3 +210,17 @@ func TestConfirmedDiagnosisOrderAndPlatforms(t *testing.T) {
 	ordered(t, text, "«Обновить подписку»", "«Пинг»", "обновите Happ", "https://google.com")
 	containsAll(t, text, "в Incy пропустите обновление приложения")
 }
+
+func TestWrabbitAppleClient(t *testing.T) {
+	entry := findArticle(t, articles(t), "Какое приложение используется")
+	containsAll(t, entry.Answer, "на iOS, iPadOS и macOS — Incy, SmProxy или Wrabbit")
+	if !slices.Contains(entry.Keywords, "wrabbit") {
+		t.Error("client FAQ is not retrievable by Wrabbit")
+	}
+	containsAll(t, llm.SystemPrompt, "Happ, Incy, SmProxy и Wrabbit", "SmProxy и Wrabbit поддерживаются на iOS, iPadOS и macOS", "к SmProxy и Wrabbit не применяй")
+	for _, question := range []string{"Как установить Wrabbit на iPhone?", "Как подключить враббит на Mac?"} {
+		if !slices.Contains(rag.RequiredIDs(question), "device_setup") {
+			t.Errorf("Wrabbit setup question %q did not route to device setup", question)
+		}
+	}
+}
