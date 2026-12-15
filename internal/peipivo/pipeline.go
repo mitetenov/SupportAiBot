@@ -241,9 +241,9 @@ func (a *Answerer) handOffToOperator(ctx context.Context, t Ticket, p domain.Tic
 	if e != nil || !active {
 		return false, e
 	}
-	text := bot.Message("ticket.suppressed", t.ID, t.Title, t.Question(last))
+	text := bot.Message("ticket.suppressed", t.Question(last))
 	if strings.TrimSpace(t.Question(last)) == "" {
-		text = bot.Message("ticket.files", t.ID, t.Title, "")
+		text = bot.Message("ticket.files")
 	}
 	if !a.mirror(ctx, t, u, text, true, newFiles(t, p, last)) {
 		return true, nil
@@ -342,7 +342,7 @@ func (a *Answerer) answer(ctx context.Context, id int64) error {
 	question := t.Question(last)
 	// Attachments without words go straight to the operator.
 	if strings.TrimSpace(question) == "" && len(files) > 0 {
-		if !a.mirror(ctx, t, &u, bot.Message("ticket.files", t.ID, t.Title, ""), true, files) {
+		if !a.mirror(ctx, t, &u, bot.Message("ticket.files"), true, files) {
 			return nil
 		}
 		_ = a.Client.Priority(ctx, t.ID, "high")
@@ -370,12 +370,12 @@ func (a *Answerer) answer(ctx context.Context, id int64) error {
 		}
 		a.clear(t.ID)
 		a.reconcile(ctx, t.ID, last.ID)
-		a.mirror(ctx, t, &u, bot.Message("ticket.nothing.mirror", t.ID, t.Title), true, files)
+		a.mirror(ctx, t, &u, bot.Message("ticket.nothing.mirror"), true, files)
 		return nil
 	}
 	reply, e := a.LLM.Chat(domain.WithCabinetTicket(ctx), question, u.ID)
 	if e != nil {
-		if ctx.Err() == nil && a.mirror(ctx, t, &u, bot.Message("support.peipivo.pending", t.ID, t.Title, question), true, files) {
+		if ctx.Err() == nil && a.mirror(ctx, t, &u, bot.Message("support.peipivo.pending", question), true, files) {
 			if recordErr := a.Store.RecordSuppressedMessage(ctx, t.ID, last.ID); recordErr != nil {
 				return recordErr
 			}
@@ -414,7 +414,7 @@ func (a *Answerer) answer(ctx context.Context, id int64) error {
 	if escalate {
 		_ = a.Client.Priority(ctx, t.ID, "high")
 	}
-	a.mirror(ctx, t, &u, bot.Message("ticket.mirror", t.ID, t.Title, question, answer), escalate, files)
+	a.mirror(ctx, t, &u, bot.Message("ticket.mirror", question, answer), escalate, files)
 	if a.Gaps != nil && strings.TrimSpace(question) != "" {
 		return a.Gaps.Evaluate(ctx, question, u.ID, reply.Text, reply.FAQContext)
 	}

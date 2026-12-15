@@ -218,7 +218,7 @@ func TestSweepDoesNotReplayMessageHandedToOperator(t *testing.T) {
 	if !model.fromCabinet {
 		t.Error("the new ticket message did not identify the cabinet channel")
 	}
-	if posts := panel.replyCount(); len(model.questions) != 1 || model.questions[0] != "issue\n\nquestion\n\nnew question" || posts != 1 {
+	if posts := panel.replyCount(); len(model.questions) != 1 || model.questions[0] != "question\n\nnew question" || posts != 1 {
 		t.Fatalf("expected one reply to the new message, got questions %q, replies %d", model.questions, posts)
 	}
 }
@@ -367,12 +367,12 @@ func TestTicketQuestionJoinsLatestUserMessages(t *testing.T) {
 		awaits   bool
 		lastUser int64
 	}{
-		{Ticket{Title: "Проблема оплаты", Status: "open", Messages: []TicketMessage{user(10, "уже третий раз")}}, "Проблема оплаты\n\nуже третий раз", true, 10},
+		{Ticket{Title: "Проблема оплаты", Status: "open", Messages: []TicketMessage{user(10, "уже третий раз")}}, "уже третий раз", true, 10},
 		{Ticket{Title: "Оплата", Status: "pending", Messages: []TicketMessage{user(10, "Оплата не проходит")}}, "Оплата не проходит", true, 10},
-		{Ticket{Title: "Не работает", Status: "open", Messages: []TicketMessage{user(10, "старый вопрос"), {ID: 11, Admin: true, Text: "ответ"}, user(12, "первое"), user(13, " "), user(14, "второе")}}, "Не работает\n\nпервое\n\nвторое", true, 14},
+		{Ticket{Title: "Не работает", Status: "open", Messages: []TicketMessage{user(10, "старый вопрос"), {ID: 11, Admin: true, Text: "ответ"}, user(12, "первое"), user(13, " "), user(14, "второе")}}, "первое\n\nвторое", true, 14},
 		{Ticket{Title: " ", Status: "open", Messages: []TicketMessage{user(10, "   ")}}, "", true, 10},
-		{Ticket{Title: "closed", Status: "closed", Messages: []TicketMessage{user(10, "check")}}, "closed\n\ncheck", false, 10},
-		{Ticket{Title: "Тема", Status: "open", Messages: []TicketMessage{user(1, "1"), user(2, "2"), user(3, "3"), user(4, "4"), user(5, "5")}}, "Тема\n\n2\n\n3\n\n4\n\n5", true, 5},
+		{Ticket{Title: "closed", Status: "closed", Messages: []TicketMessage{user(10, "check")}}, "check", false, 10},
+		{Ticket{Title: "Тема", Status: "open", Messages: []TicketMessage{user(1, "1"), user(2, "2"), user(3, "3"), user(4, "4"), user(5, "5")}}, "2\n\n3\n\n4\n\n5", true, 5},
 	} {
 		last := c.ticket.LastUser()
 		if last == nil || last.ID != c.lastUser || c.ticket.Question(last) != c.question || c.ticket.Awaits() != c.awaits {
@@ -461,7 +461,7 @@ func TestChatTicketSharesUserTopicAndHandsFilesToOperator(t *testing.T) {
 	ctx := context.Background()
 	panel, client := newPanel(t)
 	panel.mu.Lock()
-	panel.ticket.Title = ChatTitle
+	panel.ticket.Title = "Чат поддержки"
 	panel.ticket.Messages = []TicketMessage{{ID: 10, Attachments: []Attachment{{Index: 0, Type: "photo", Name: "screen.jpg", Size: 3, MIME: "image/jpeg"}}}}
 	panel.mu.Unlock()
 	store := &ticketProgressStore{topic: 99}

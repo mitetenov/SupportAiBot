@@ -20,9 +20,6 @@ import (
 
 const MaxReplyLength = 4000
 
-// ChatTitle names the ticket that a Mini App chat message opens. It carries no question.
-const ChatTitle = "Чат поддержки"
-
 // MaxAttachmentSize matches the Peipivo backend limit for staged files.
 const MaxAttachmentSize = 20 << 20
 
@@ -77,37 +74,28 @@ func (t Ticket) LastUser() *TicketMessage {
 }
 func OpenStatus(s string) bool { return s == "open" || s == "pending" }
 func (t Ticket) Awaits() bool  { m := t.Last(); return m != nil && !m.Admin && OpenStatus(t.Status) }
+
+// Question joins the user's latest messages. The ticket title is a leftover of separate tickets and is not part of it.
 func (t Ticket) Question(m *TicketMessage) string {
-	text := ""
-	if m != nil {
-		// A user may split one question across several messages.
-		var parts []string
-		for i := len(t.Messages) - 1; i >= 0 && len(parts) < 4; i-- {
-			message := t.Messages[i]
-			if message.ID > m.ID {
-				continue
-			}
-			if message.Admin {
-				break
-			}
-			if part := strings.TrimSpace(message.Text); part != "" {
-				parts = append(parts, part)
-			}
+	if m == nil {
+		return ""
+	}
+	// A user may split one question across several messages.
+	var parts []string
+	for i := len(t.Messages) - 1; i >= 0 && len(parts) < 4; i-- {
+		message := t.Messages[i]
+		if message.ID > m.ID {
+			continue
 		}
-		slices.Reverse(parts)
-		text = strings.Join(parts, "\n\n")
+		if message.Admin {
+			break
+		}
+		if part := strings.TrimSpace(message.Text); part != "" {
+			parts = append(parts, part)
+		}
 	}
-	title := strings.TrimSpace(t.Title)
-	if title == ChatTitle {
-		title = ""
-	}
-	if text == "" {
-		return title
-	}
-	if title != "" && !strings.Contains(strings.ToLower(text), strings.ToLower(title)) {
-		return title + "\n\n" + text
-	}
-	return text
+	slices.Reverse(parts)
+	return strings.Join(parts, "\n\n")
 }
 
 type Lookup struct {
