@@ -7,7 +7,7 @@ The `supportbot-local-go` Compose project was started locally on 2026-10-20 and 
 | support-bot | `supportbot-go:optimized` | http://127.0.0.1:8080/health |
 | mcp-remnawave | `supportbot-local/remnawave-mcp:go` | http://127.0.0.1:13100/health |
 | peipivo-mcp | `supportbot-local/peipivo-mcp:go` | http://127.0.0.1:13101/health |
-| pgvector | `pgvector/pgvector:pg17` | Internal Docker network only |
+| pgvector | `pgvector/pgvector:pg17-trixie` | Internal Docker network only |
 
 The bot uses the existing test bot [@peipivoaitestbot](https://t.me/peipivoaitestbot). Its Telegram webhook is absent; polling is running with no observed409 conflicts. No artificial Telegram messages or paid conversational LLM test requests were sent. Normal startup registered bot commands and used the configured embedding provider to persist55 FAQ rows with55 vectors. Bedolaga's webhook/ticket poller remains disabled by the existing configuration; its MCP is enabled.
 
