@@ -224,3 +224,30 @@ func TestWrabbitAppleClient(t *testing.T) {
 		}
 	}
 }
+
+func TestServerChoiceGuidance(t *testing.T) {
+	entries := articles(t)
+	choice := findArticle(t, entries, "Какой сервер выбрать", "авто + бс")
+	containsAll(t, choice.Answer, "выбирайте «Авто + БС»", "белые списки", "за границей", "он не подходит, даже если у него самый низкий пинг")
+	whitelist := findArticle(t, entries, "Что такое белые списки").Answer
+	containsAll(t, whitelist, "ограничение на стороне оператора связи", "От страны VPN-сервера это не зависит")
+	for _, i := range []int{0, 4, 11, 26, 27, 35, 36, 37, 40, 43, 53} {
+		containsAll(t, entries[i].Answer, "ыберите сервер «Авто + БС»")
+	}
+	for _, e := range entries {
+		text := strings.ToLower(e.Answer)
+		if strings.Contains(text, "ya.ru") && !strings.Contains(e.Answer, "действуют белые списки — выберите сервер «Авто + БС»") {
+			t.Error("whitelist step has no Auto server", e.Question)
+		}
+		if strings.Contains(text, "наименьшей задержкой") && !strings.Contains(e.Answer, "наименьшей задержкой, кроме Russia") {
+			t.Error("lowest latency advice may select Russia", e.Question)
+		}
+		if all := strings.ToLower(e.Question + e.Answer + strings.Join(e.Keywords, " ")); strings.Contains(all, "vless") || strings.Contains(all, "протокол") {
+			t.Error("FAQ discusses protocols", e.Question)
+		}
+	}
+	if strings.Contains(llm.SystemPrompt, "VLESS") {
+		t.Error("prompt names a protocol")
+	}
+	containsAll(t, llm.SystemPrompt, "по умолчанию советуй «Авто + БС»", "Сервер Russia не советуй для обхода блокировок", "менять что-либо в конфигурации вручную не нужно")
+}
