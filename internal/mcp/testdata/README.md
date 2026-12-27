@@ -2,7 +2,7 @@ Tool declarations captured from the current local sibling repositories on 2026-1
 
 * Remnawave `9b54b795037b992ebe5d0c654ad8e0df47329b24`, support mode:
   `tools.json` with the `support-hwid.json` overrides, 17 declarations.
-* Peipivo MCP 2.0.0 (`peipivo_tools.json`), 7 declarations, captured on 2026-12-09.
+* Peipivo MCP 2.1.0 (`peipivo_tools.json`), 7 declarations, captured on 2026-12-27.
 
 The optional external-MCP-binary acceptance test was removed. Frozen tool
 schemas remain for isolated router/identity unit tests; no sibling executable

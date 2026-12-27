@@ -154,7 +154,11 @@ func (p *Provider) SupportsPDF() bool {
 	}
 }
 func DynamicContext(faq string, key int64, now time.Time) string {
-	trusted := fmt.Sprintf("Текущая дата UTC: %s\nTelegram ID: %d", now.UTC().Format("2006-01-02"), key)
+	identity := fmt.Sprintf("Telegram ID: %d", key)
+	if key < 0 {
+		identity = "Telegram ID: нет, аккаунт клиента зарегистрирован без Telegram"
+	}
+	trusted := fmt.Sprintf("Текущая дата UTC: %s\n%s", now.UTC().Format("2006-01-02"), identity)
 	if strings.TrimSpace(faq) != "" {
 		return strings.TrimSpace(faq) + "\n\n" + trusted
 	}

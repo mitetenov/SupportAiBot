@@ -208,6 +208,13 @@ func TestPromptTrustedIdentityAndPolicies(t *testing.T) {
 	if !strings.HasSuffix(s, "Текущая дата UTC: 2026-10-20\nTelegram ID: 42") {
 		t.Fatal(s)
 	}
+	s = DynamicContext("", -91, time.Date(2026, 10, 20, 0, 0, 0, 0, time.UTC))
+	if strings.Contains(s, "91") || !strings.Contains(s, "Telegram ID: нет") {
+		t.Fatal(s)
+	}
+	if !strings.Contains(SystemPrompt, "не регистрировался ли клиент по email") || !strings.Contains(SystemPrompt, "По названному email, имени или номеру ссылку не выдавай") {
+		t.Fatal("missing email account policy")
+	}
 	for _, s := range []string{"не помогло", "Всё ещё не работает", "то же самое", "другое!"} {
 		if !IsRejection(s) {
 			t.Fatal(s)

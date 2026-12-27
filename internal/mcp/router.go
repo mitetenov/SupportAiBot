@@ -156,13 +156,20 @@ func (r *Router) CallTool(ctx context.Context, name string, args map[string]any,
 		}
 		return jsonString(map[string]any{"error": "Tool not allowed: " + name}), nil
 	}
-	if key < 0 && rt.owner != "peipivo" {
-		diagnostics.Error(ctx, "MCP call blocked", nil, "server", rt.owner, "tool", name, "reason", "identity_unavailable")
-		return identityUnavailable(name), nil
-	}
 	safe := map[string]any{}
 	for k, v := range args {
 		safe[k] = v
+	}
+	if key < 0 && rt.owner != "peipivo" {
+		panelArgs, code := r.accountPanelUser(ctx, rt, args, key)
+		if code != "" {
+			diagnostics.Error(ctx, "MCP call blocked", nil, "server", rt.owner, "tool", name, "reason", code)
+			if code == "identity_unavailable" {
+				return identityUnavailable(name), nil
+			}
+			return ownershipError(name, code), nil
+		}
+		safe = panelArgs
 	}
 	tn, tt := property(rt.tool, "telegramid")
 	if rt.owner == "peipivo" {
@@ -184,7 +191,7 @@ func (r *Router) CallTool(ctx context.Context, name string, args map[string]any,
 			}
 			safe[tn] = coerce(key, tt, nil)
 		}
-	} else {
+	} else if key > 0 {
 		for k, v := range safe {
 			if identityName(k) == "telegramid" {
 				typ := ""
@@ -220,6 +227,43 @@ func (r *Router) CallTool(ctx context.Context, name string, args map[string]any,
 	diagnostics.Info(ctx, "MCP routed call", "server", rt.owner, "tool", name, "outcome", outcome, "duration_seconds", time.Since(started).Seconds())
 	diagnostics.Payload(ctx, "MCP routed tool result", result, "server", rt.owner, "tool", name)
 	return result, err
+}
+
+// accountPanelTool is the only panel tool open to accounts without Telegram.
+const accountPanelTool = "subscriptions_get_by_user_id"
+
+// accountPanelUser returns the arguments of a panel call for an account without
+// Telegram. The panel user must belong to a subscription of the pinned account.
+func (r *Router) accountPanelUser(ctx context.Context, rt route, args map[string]any, key int64) (map[string]any, string) {
+	field, _ := property(rt.tool, "userid")
+	if rt.tool.Name != accountPanelTool || field == "" {
+		return nil, "identity_unavailable"
+	}
+	wanted, valid := identifier(args[field])
+	if !valid {
+		return nil, "identity_unavailable"
+	}
+	result, err := r.CallTool(ctx, "peipivo_subscription_get", nil, key)
+	if err != nil {
+		return nil, "ownership_check_unavailable"
+	}
+	var payload struct {
+		OK   bool `json:"ok"`
+		Data struct {
+			Subscriptions []struct {
+				PanelUserID json.Number `json:"panel_user_id"`
+			} `json:"subscriptions"`
+		} `json:"data"`
+	}
+	if json.Unmarshal([]byte(result), &payload) != nil || !payload.OK {
+		return nil, "ownership_check_unavailable"
+	}
+	for _, s := range payload.Data.Subscriptions {
+		if id, ok := identifier(s.PanelUserID); ok && id == wanted {
+			return map[string]any{field: args[field]}, ""
+		}
+	}
+	return nil, "identity_unavailable"
 }
 func (r *Router) checkOwnership(ctx context.Context, c Client, wanted any, key int64) string {
 	wantedID, valid := identifier(wanted)
