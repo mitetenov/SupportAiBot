@@ -155,3 +155,55 @@ func TestOwnedUUIDWithLargeTelegramID(t *testing.T) {
 		t.Fatalf("owned UUID rejected: %s %v %v", result, err, rem.calls)
 	}
 }
+
+func TestAccountWithoutTelegramReadsOnlyItsOwnPanelSubscription(t *testing.T) {
+	const tool = "subscriptions_get_by_user_id"
+	ctx := context.Background()
+	for _, tc := range []struct {
+		name, subscriptions, code string
+		userID                    any
+		peipivoErr                error
+	}{
+		{name: "own subscription", subscriptions: `{"ok":true,"data":{"subscriptions":[{"panel_user_id":null},{"panel_user_id":501}]}}`, userID: float64(501)},
+		{name: "foreign subscription", subscriptions: `{"ok":true,"data":{"subscriptions":[{"panel_user_id":501}]}}`, userID: float64(777), code: "identity_unavailable"},
+		{name: "older Peipivo MCP", subscriptions: `{"ok":true,"data":{"subscriptions":[{"id":1}]}}`, userID: float64(501), code: "identity_unavailable"},
+		{name: "missing user ID", subscriptions: `{"ok":true,"data":{"subscriptions":[{"panel_user_id":501}]}}`, code: "identity_unavailable"},
+		{name: "failed lookup", subscriptions: `{"ok":false,"error":{"code":"upstream_timeout"}}`, userID: float64(501), code: "ownership_check_unavailable"},
+		{name: "unreachable Peipivo MCP", userID: float64(501), peipivoErr: errors.New("down"), code: "ownership_check_unavailable"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			const link = `{"response":{"subscriptionUrl":"https://sub.example.test/token"}}`
+			rem := &mockClient{name: "remnawave", results: map[string]string{tool: link}, tools: []Tool{
+				{Name: tool, InputSchema: schema(map[string]string{"userId": "number"})},
+				{Name: "users_get", InputSchema: schema(map[string]string{"userId": "number"})},
+			}}
+			pei := &mockClient{name: "peipivo", err: tc.peipivoErr, results: map[string]string{"peipivo_subscription_get": tc.subscriptions}, tools: []Tool{
+				{Name: "peipivo_subscription_get", InputSchema: schema(map[string]string{"telegram_id": "integer", "user_id": "integer"})},
+			}}
+			r := NewRouter([]Client{rem, pei}, true)
+			args := map[string]any{"telegramId": float64(7)}
+			if tc.userID != nil {
+				args["userId"] = tc.userID
+			}
+			result, err := r.CallTool(ctx, tool, args, -91)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if tc.code != "" {
+				if !contains(result, tc.code) || len(rem.calls) != 0 {
+					t.Fatalf("got %s, panel calls %v", result, rem.calls)
+				}
+				return
+			}
+			if result != link || !reflect.DeepEqual(rem.args, []map[string]any{{"userId": tc.userID}}) {
+				t.Fatalf("got %s, panel arguments %v", result, rem.args)
+			}
+			if !reflect.DeepEqual(pei.args, []map[string]any{{"user_id": int64(91)}}) {
+				t.Fatalf("account lookup is not pinned: %v", pei.args)
+			}
+			if result, _ := r.CallTool(ctx, "users_get", args, -91); !contains(result, "identity_unavailable") || len(rem.calls) != 1 {
+				t.Fatalf("other panel tools must stay closed: %s", result)
+			}
+		})
+	}
+}

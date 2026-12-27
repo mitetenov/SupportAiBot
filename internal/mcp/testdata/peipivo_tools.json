@@ -110,7 +110,7 @@
   },
   {
     "name": "peipivo_subscription_get",
-    "description": "Read-only. Get the current user's Peipivo subscription records and lifecycle dates (created_at, start_date, end_date, trial, autopay, tariff). Identity is pinned by the system, never by the caller: provide exactly one of telegram_id (positive Telegram ID) or user_id (internal Peipivo account id for accounts without Telegram). These records reflect purchases only and are NOT the VPN panel status; verify actual panel state via Remnawave MCP.",
+    "description": "Read-only. Get the current user's Peipivo subscription records and lifecycle dates (created_at, start_date, end_date, trial, autopay, tariff). Identity is pinned by the system, never by the caller: provide exactly one of telegram_id (positive Telegram ID) or user_id (internal Peipivo account id for accounts without Telegram). panel_user_id is the Remnawave userId of the subscription: use it to read the panel for accounts without Telegram. These records reflect purchases only and are NOT the VPN panel status; verify actual panel state via Remnawave MCP.",
     "inputSchema": {
       "properties": {
         "telegram_id": {
